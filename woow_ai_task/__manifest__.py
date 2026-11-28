@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Project AI',
-    'version': '18.0.1.2.0',
+    'version': '18.0.1.3.0',
     'category': 'Services/Project',
     'summary': 'Two AI conversations on every task (internal, customer on the portal), answered by n8n or LiteLLM',
     'description': """

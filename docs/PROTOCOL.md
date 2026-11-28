@@ -333,6 +333,14 @@ Accept: text/event-stream
   once it ended. Nothing else changes: brackets after the start, or a
   leading bracket that is no such label (`[注意] 截止日改了`), stay. An answer
   that held only labels is empty (`invalid_response`: the error message).
+- **Template lines at the end of answers** (contract v1.4): while the last
+  line of the answer that is not blank holds only `[<word>]` or `[/<word>]`
+  with `<word>` one of `answer`, `assistant`, `context`, `end`, `eos`,
+  `human`, `input`, `inst`, `instruction`, `output`, `question`, `reply`,
+  `response`, `system`, `user` (ASCII, any case), that line is removed with
+  the white space before it, before and again after the labels at the
+  start. A streamed answer is cleaned as a whole. An answer of such lines
+  only is empty (`invalid_response`).
 - LiteLLM has no handoff signal.
 
 ## n8n backend
@@ -389,8 +397,8 @@ X-Woow-Signature: sha256=5d2b…
   - n8n item lists `[{…}]` are accepted (first item).
   Anything else (non-200, not JSON, empty) is an error: the person gets the
   assistant's error message. Answer non-200 when the agent fails.
-  A speaker label at the start of a reply text is removed as for LiteLLM
-  (above): a reply left without text and without a file is dropped, and an
+  A speaker label at the start of a reply text, and a template line at its
+  end (contract v1.4), are removed as for LiteLLM (above): a reply left without text and without a file is dropped, and an
   answer with no reply left is empty (the error message).
 - **Handoff** (customer chat only): `{"output": "好的，我請負責同事跟您聯絡。", "handoff": true, "handoff_reason": "客戶要找真人"}`.
   `handoff` must be the JSON boolean `true`. The reply text is posted, the AI
@@ -443,7 +451,7 @@ Content-Type: application/json
 Posts into a task AI chat as the assistant, for n8n "skip, then push" (take
 `channel.id` from the webhook body). A speaker label at the start of the
 text is removed as from an answer, with the same labels (contract v1.3,
-"Labels in answers" above: in the internal chat those of its members and
+"Labels in answers" above, and a template line at the end goes too, contract v1.4: in the internal chat those of its members and
 of the authors of the history the AI reads, 其他 in the customer chat): a
 push left with no text and no file is refused exactly like an empty one
 (`empty_message`). Only the

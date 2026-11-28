@@ -30,7 +30,7 @@ This repository's modules (`woow_ai_task`, its five bridges and the CRM template
 
 | Module | Status | What it does |
 |---|---|---|
-| `woow_ai_task` | 18.0.1.2.0 | Project AI: internal and customer AI chats on every task; the AI form consultant's mechanism |
+| `woow_ai_task` | 18.0.1.3.0 | Project AI: internal and customer AI chats on every task; the AI form consultant's mechanism |
 | `woow_ai_task_portal_discuss` | 18.0.1.0.0 | Bridge, installed automatically with `woow_odoo_portal_discuss`: task chats stay out of `/my/discussions`, its tabs and its card |
 | `woow_ai_task_portal_notification` | 18.0.1.0.0 | Bridge, installed automatically with `woow_portal_notification_discuss`: the notification centre's unread conversations count what `/my/discussions` shows; the unread messages of the customer's task AI chats get their own notice and `/my` card, which open the task page |
 | `woow_ai_task_snailmail` | 18.0.1.0.0 | Bridge, installed automatically with `snailmail` (which Odoo installs with `mail`): a file of a task AI chat is never put in a letter |
@@ -38,13 +38,13 @@ This repository's modules (`woow_ai_task`, its five bridges and the CRM template
 | `woow_ai_task_paas` | 18.0.1.0.0 | Bridge, installed automatically with the PaaS platform (`woow_paas_platform`): the customer AI chat on the `/woow` task page, the platform's old task AI switched off (not deleted), task chat members following workspace membership and service bindings, the project AI settings for project managers only ([docs/PAAS.md](docs/PAAS.md)) |
 | `woow_ai_task_crm` | 18.0.1.0.0 | AI form consultant for CRM leads (a template): installed only on purpose, switched off until a system administrator enables it |
 
-## Alignment (contract v1.3)
+## Alignment (contract v1.4)
 
 Discuss AI, Project AI and Live Chat AI are configured and run the same
 way through one written contract: connection and assistant fields, roles
 and menus, how a turn runs, the n8n and LiteLLM wire formats, what people
 see, logs and usage, `neutralize.sql`, the zh_TW glossary and the upgrade
-rules. **This release (18.0.1.2.0) implements contract v1.3.** Its package
+rules. **This release (18.0.1.3.0) implements contract v1.4.** Its package
 is in this repository, copied byte for byte: `docs/CONTRACT.md` and
 `woow_ai_task/tests/contract/` (never edited here; a new contract version
 replaces both). `woow_ai_task/tests/test_contract.py` runs its fifteen
@@ -56,6 +56,20 @@ employee, and `[客戶 <name>] ` / `[負責同事 <name>] ` / `[其他 <name>] `
 person who is neither a colleague nor a portal user) in the customer chat (a
 name with an `@` counts as no name: `[客戶] `, or no label in the internal
 chat).
+
+What contract v1.4 added (the owner's test bench, 2026-11-28: a free model
+ended a Live Chat answer with a line 「[Response]」 and it was posted as it
+was):
+
+- **Template lines at the end of answers.** While the last line of an
+  answer that is not blank holds only `[<word>]` or `[/<word>]`, with
+  `<word>` one of fifteen chat-template words in any ASCII case (`response`,
+  `answer`, `end`, `inst`, `user`, ...), that line is removed with the white
+  space before it, before and again after the labels at the start. A word
+  inside a line, at the start or in the middle, or a line of another word
+  (`[AI]`, `[注意]`) stays. It applies to n8n replies, LiteLLM answers
+  (streamed ones as a whole) and pushed texts; an answer of template lines
+  only is empty. No schema or data change.
 
 What contract v1.3 added, after a test bench found three defects on
 2026-11-28 (a file the model could not read broke every later turn of a
@@ -272,6 +286,10 @@ transient model) and one task column, and nothing stops answering; every
 value of the task summary the AI gets is now cleaned like the consulted
 records' (see *AI form consultant* below for that, for enabling it and for
 the rollback).
+
+18.0.1.3.0 (contract v1.4, above) changes no field and needs no migration:
+`-u woow_ai_task` only replaces the code; a template line at the end of an
+answer (`[Response]`) is no longer posted.
 
 18.0.1.2.0 (contract v1.3, above) needs no migration either: from
 18.0.1.1.0, `-u woow_ai_task` adds one column to the reply jobs (*Files Sent
