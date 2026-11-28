@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Contract v1.3 (docs/CONTRACT.md): the shared checks of tests/contract/harness.py, run against this
+"""Contract v1.4 (docs/CONTRACT.md): the shared checks of tests/contract/harness.py, run against this
 module's own code. docs/CONTRACT.md and tests/contract/ are copied byte for byte from the contract package
 (its README): never edit them here.
 

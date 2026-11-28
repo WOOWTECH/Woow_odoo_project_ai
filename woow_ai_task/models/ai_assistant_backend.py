@@ -16,6 +16,9 @@ cross-product contract, which the Discuss AI module (woow_ai_contact) follows
 too, so one workflow can serve both; nothing is shared with it. The
 ``events`` key is always there, empty (task chats have no events).
 
+Contract v1.4: a template line (``[Response]``, ``[/INST]``, ...) at the end of an answer is removed
+(strip_template_lines, inside clean_answer).
+
 Contract v1.3: every request carries the current time (n8n ``now``, a LiteLLM
 system line: _current_time); a speaker label a model copied to the start of
 its answer is removed before the answer is posted (strip_labels); a LiteLLM
@@ -94,6 +97,11 @@ LABEL_KINDS = ('真人客服', '客戶', '負責同事')
 # the white space around labels besides what str.isspace() counts (U+3000 and the no-break spaces included): the
 # zero-width U+200B and U+FEFF
 _LABEL_ZERO_WIDTH = frozenset('\u200b\ufeff')
+# contract v1.4 (3.14): the words of a chat template a model may write on the last line of its answer
+TEMPLATE_WORDS = frozenset((
+    'answer', 'assistant', 'context', 'end', 'eos', 'human', 'input', 'inst', 'instruction', 'output',
+    'question', 'reply', 'response', 'system', 'user'))
+_ASCII_LETTERS = frozenset('abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ')
 MAX_LABEL_NAME = 80  # characters of a name-only label's name (one_line_name)
 MAX_CLEAN_PASSES = 8  # strip_think passes of clean_answer
 _kind_label_res = {}  # kinds -> compiled "[<kind>]" / "[<kind> <text>]" at a position
@@ -254,11 +262,49 @@ def strip_labels(text, names=(), kinds=()):
         position = _skip_label_space(text, end)
 
 
+def _is_template_line(line):
+    """True when `line` holds, apart from white space, only ``[<word>]`` or ``[/<word>]`` with <word> one of
+    TEMPLATE_WORDS in any ASCII case (contract v1.4, 3.14). The word is compared in ASCII only."""
+    start = _skip_label_space(line, 0)
+    end = len(line)
+    while end > start and (line[end - 1].isspace() or line[end - 1] in _LABEL_ZERO_WIDTH):
+        end -= 1
+    core = line[start:end]
+    if len(core) < 3 or core[0] != '[' or core[-1] != ']':
+        return False
+    word = core[1:-1]
+    if word.startswith('/'):
+        word = word[1:]
+    return bool(word) and all(char in _ASCII_LETTERS for char in word) and word.lower() in TEMPLATE_WORDS
+
+
+def strip_template_lines(text):
+    """The answer without the template lines at its end (contract v1.4, 3.14): while the last line that is not
+    blank is a template line (``[Response]``, ``[/INST]``, ...), that line is removed with the white space before
+    it. Nothing else changes: a text without such a line comes back as it is. Linear in the length of the text:
+    each step looks at one line."""
+    if not text:
+        return text or ''
+    end = len(text)  # the text kept so far is text[:end]
+    while True:
+        last = end
+        while last and (text[last - 1].isspace() or text[last - 1] in _LABEL_ZERO_WIDTH):
+            last -= 1
+        if not last:
+            return '' if end < len(text) else text
+        start = text.rfind('\n', 0, last) + 1  # the start of the last line that is not blank
+        if not _is_template_line(text[start:last]):
+            return text if end == len(text) else text[:last]
+        end = start
+
+
 def clean_answer(text, names=(), kinds=()):
     """A text the AI posts, as it is posted (contract 3.14): strip_think until
     it changes nothing more (removing a reasoning block can join the halves of
     a special token; at most MAX_CLEAN_PASSES passes), then the labels at its
-    start (strip_labels). strip_think leaves the result as it is, so no later
+    start (strip_labels). Template lines at the end (strip_template_lines,
+    contract v1.4) go before and again after the labels: removing a label can
+    leave one last. strip_think leaves the result as it is, so no later
     step (_prepare_reply) brings a label back to the start."""
     text = strip_think(text)
     for _pass in range(MAX_CLEAN_PASSES):
@@ -266,7 +312,8 @@ def clean_answer(text, names=(), kinds=()):
         if again == text:
             break
         text = again
-    return strip_labels(text, names, kinds)
+    text = strip_template_lines(text)
+    return strip_template_lines(strip_labels(text, names, kinds))
 
 
 def _utcnow():
