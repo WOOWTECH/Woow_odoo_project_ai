@@ -13,7 +13,7 @@ from unittest.mock import patch
 
 from odoo.tests.common import HttpCase, tagged
 
-from .common import RESTRICTED_PARAM, PaasBridgeFixtures, RpcMixin
+from .common import RESTRICTED_PARAM, PaasBridgeFixtures, RpcMixin, requires_session
 
 RELEASED_PARAM = 'woow_ai_task_paas.released_chats'
 
@@ -125,6 +125,7 @@ class TestOldChannels(PaasBridgeFixtures, RpcMixin, HttpCase):
         self.assertEqual(self.chat_state(self.legacy_chat), (True, self.employees))
         self.assertNotIn(str(self.legacy_chat.id), self.record())
 
+    @requires_session
     def test_switch_on_restricts_nothing(self):
         with self.legacy_on():
             report = self.Task._woow_project_ai_paas_restrict_legacy_chats()

@@ -26,6 +26,7 @@ records look at the test's own ids.
 import json
 import uuid
 from contextlib import contextmanager
+from unittest import skipUnless
 from unittest.mock import patch
 
 from odoo import Command
@@ -33,6 +34,12 @@ from odoo.tests.common import new_test_user
 from odoo.tools import SQL
 
 from odoo.addons.woow_ai_task.tests.common import TEST_KEY, make_assistant
+from odoo.addons.woow_ai_task_paas.models import HAS_PLATFORM_SESSION
+
+# Keep the historical tests discoverable. The platform contract independently
+# requires agreement between this capability, registry, routes and cron IDs.
+requires_session = skipUnless(HAS_PLATFORM_SESSION, 'requires the built-in platform agent session')
+
 
 LEGACY_PARAM = 'woow_ai_task_paas.legacy_task_ai'
 RESTRICTED_PARAM = 'woow_ai_task_paas.restricted_chats'
@@ -53,10 +60,11 @@ class PaasBridgeFixtures:
     def setup_paas(cls):
         cls.env = cls.env(context=dict(cls.env.context, tracking_disable=True))
         cls.env['ir.config_parameter'].sudo().set_param(LEGACY_PARAM, False)
-        Session = cls.env[SESSION]
-        cls.env.cr.execute(SQL("UPDATE %s SET state = 'absent' WHERE state != 'absent'",
-                               SQL.identifier(Session._table)))
-        Session.invalidate_model(['state'])
+        if SESSION in cls.env.registry:
+            Session = cls.env[SESSION]
+            cls.env.cr.execute(SQL("UPDATE %s SET state = 'absent' WHERE state != 'absent'",
+                                   SQL.identifier(Session._table)))
+            Session.invalidate_model(['state'])
 
         def user(login, name, groups):
             return new_test_user(cls.env, login, name=name, email='%s@example.com' % login, groups=groups)
@@ -123,11 +131,12 @@ class PaasBridgeFixtures:
         cls.env.cr.execute("UPDATE project_project SET use_agent_runtime = TRUE WHERE id = %s",
                            [cls.legacy_project.id])
         cls.legacy_project.invalidate_recordset(['use_agent_runtime'])
-        Session = cls.env[SESSION].sudo()
-        with patch.object(type(Session), '_get_namespace_secret', return_value=b'bridge-test-secret'):
-            cls.legacy_session = Session.create({
-                'project_id': cls.legacy_project.id, 'state': 'reaped',
-                'project_namespace_hash': 'fa%s' % uuid.uuid4().hex[:14]})
+        if SESSION in cls.env.registry:
+            Session = cls.env[SESSION].sudo()
+            with patch.object(type(Session), '_get_namespace_secret', return_value=b'bridge-test-secret'):
+                cls.legacy_session = Session.create({
+                    'project_id': cls.legacy_project.id, 'state': 'reaped',
+                    'project_namespace_hash': 'fa%s' % uuid.uuid4().hex[:14]})
         Channel = cls.env['discuss.channel'].sudo()
         cls.legacy_task = cls.env['project.task'].sudo().create({
             'name': 'Legacy chat task', 'project_id': cls.legacy_project.id,

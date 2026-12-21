@@ -2,6 +2,7 @@
 """The old platform task AI while the switch is off (the default)."""
 
 import re
+from contextlib import nullcontext
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -12,13 +13,13 @@ from odoo.modules.neutralize import get_neutralization_queries
 from odoo.tests.common import HttpCase, TransactionCase, tagged
 
 from odoo.addons.woow_ai_task_paas.models.legacy import legacy_rule
-from odoo.addons.woow_paas_platform.services.agent_runtime_client import AgentRuntimeClient
 
-from .common import LEGACY_PARAM, REFUSAL_ZH, PaasBridgeFixtures, RpcMixin
+from .common import LEGACY_PARAM, REFUSAL_ZH, SESSION, PaasBridgeFixtures, RpcMixin, requires_session
 
 REFUSAL_EN = 'The old task AI is turned off.'
 JSON_ROUTES = ('/api/ai/agents', '/api/ai/chat/history', '/api/ai/chat/post', '/api/ai/connection-status',
                '/api/ai/agent-status', '/api/ai/agent-pod-status')
+SPAWN = 'odoo.addons.woow_paas_platform.services.agent_runtime_client.AgentRuntimeClient.spawn_or_attach'
 AUTO_ENABLE = 'odoo.addons.woow_paas_platform.controllers.ai_assistant._agent_runtime_autoenable_ready'
 
 
@@ -111,8 +112,12 @@ class TestLegacyOffOrm(PaasBridgeFixtures, TransactionCase):
 
     def test_project_form_hides_the_runtime(self):
         arch = etree.fromstring(self.env['project.project'].get_view(view_type='form')['arch'])
-        [field] = arch.xpath("//field[@name='use_agent_runtime']")
-        self.assertEqual(field.get('invisible'), '1')
+        controls = arch.xpath("//field[@name='use_agent_runtime']")
+        if SESSION in self.env:
+            [field] = controls
+            self.assertEqual(field.get('invisible'), '1')
+        else:
+            self.assertFalse(controls)
 
     def test_view_cache_key_carries_the_switch(self):
         for model in ('project.task', 'project.project'):
@@ -122,7 +127,8 @@ class TestLegacyOffOrm(PaasBridgeFixtures, TransactionCase):
             self.env['ir.config_parameter'].sudo().set_param(LEGACY_PARAM, False)
             self.assertEqual(len(off), len(on), model)
             # the switch is the only part of the key that changes (the project's also carries the user's right)
-            self.assertEqual([(a, b) for a, b in zip(off, on) if a != b], [(False, True)], model)
+            changes = [(a, b) for a, b in zip(off, on) if a != b]
+            self.assertEqual(changes, [(False, True)] if SESSION in self.env else [], model)
 
     def test_every_route_under_the_old_prefix_is_the_old_task_ai(self):
         """A route the platform adds under /api/ai/ is refused before a release of this module knows it."""
@@ -171,11 +177,12 @@ class TestLegacyOffHttp(PaasBridgeFixtures, RpcMixin, HttpCase):
                 self.env['ir.attachment'].sudo().search_count([('res_model', '=', 'discuss.channel'),
                                                                ('res_id', '=', self.legacy_chat.id)]))
 
+    @requires_session
     def test_json_routes_are_refused(self):
         self.authenticate(self.user_b.login, self.user_b.login)
         before = self.legacy_counts()
         params = {'channel_id': self.legacy_chat.id, 'body': 'a new question', 'project_id': self.legacy_project.id}
-        with patch.object(AgentRuntimeClient, 'spawn_or_attach') as spawn:
+        with patch(SPAWN) as spawn:
             for url in JSON_ROUTES:
                 result = self.json_rpc(url, params).json()
                 self.assertNotIn('result', result, url)
@@ -184,6 +191,7 @@ class TestLegacyOffHttp(PaasBridgeFixtures, RpcMixin, HttpCase):
         spawn.assert_not_called()
         self.assertEqual(self.legacy_counts(), before)
 
+    @requires_session
     def test_refusal_in_the_users_language(self):
         load_zh_tw(self.env)
         self.user_b.lang = 'zh_TW'
@@ -191,11 +199,12 @@ class TestLegacyOffHttp(PaasBridgeFixtures, RpcMixin, HttpCase):
         result = self.json_rpc('/api/ai/agents', {}).json()
         self.assertIn(REFUSAL_ZH, self.error_of(result))
 
+    @requires_session
     def test_upload_and_stream_are_gone(self):
         self.authenticate(self.user_b.login, self.user_b.login)
         token = self.csrf_token()
         before = self.legacy_counts()
-        with patch.object(AgentRuntimeClient, 'spawn_or_attach') as spawn:
+        with patch(SPAWN) as spawn:
             upload = self.url_open('/api/ai/chat/upload',
                                    data={'channel_id': str(self.legacy_chat.id), 'csrf_token': token},
                                    files={'file': ('note.txt', b'hello', 'text/plain')}, timeout=30)
@@ -207,7 +216,8 @@ class TestLegacyOffHttp(PaasBridgeFixtures, RpcMixin, HttpCase):
 
     def test_woow_project_create_does_not_auto_enable(self):
         self.authenticate(self.user_a.login, self.user_a.login)
-        with patch(AUTO_ENABLE, return_value=True):
+        auto_enable = patch(AUTO_ENABLE, return_value=True) if SESSION in self.env else nullcontext()
+        with auto_enable:
             result = self.json_rpc('/api/support/projects', {'action': 'create', 'name': 'Auto enable?'}).json()
         self.assertTrue(result.get('result', {}).get('success'), result)
         project = self.env['project.project'].sudo().search([('name', '=', 'Auto enable?')])
@@ -238,9 +248,10 @@ class TestLegacyOffHttp(PaasBridgeFixtures, RpcMixin, HttpCase):
         self.assertIs(info['woow_project_ai_paas_legacy'], False)
         self.set_legacy(True)
         info = self.json_rpc('/web/session/get_session_info').json()['result']
-        self.assertIs(info['woow_project_ai_paas_legacy'], True)
+        self.assertIs(info['woow_project_ai_paas_legacy'], SESSION in self.env)
         self.set_legacy(False)
 
+    @requires_session
     def test_task_chat_members_still_cannot_use_the_old_routes(self):
         """A member of a Project AI task chat gets the refusal of the route itself, before the endpoint (the
         task-chat guard behind it, for the switch on, is TestLegacyOn's)."""

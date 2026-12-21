@@ -5,16 +5,20 @@ import { patch } from "@web/core/utils/patch";
 import { ProjectKanbanPage } from "@woow_paas_platform/paas/pages/project-kanban/ProjectKanbanPage";
 import { legacyTaskAi } from "./legacy_flag";
 
-patch(ProjectKanbanPage.prototype, {
-  setup() {
-    super.setup(...arguments);
-    this.woowProjectAiPaasLegacy = legacyTaskAi();
-  },
+// The post-retirement page has no status loader. Leave it untouched,
+// including when a browser still has an older session flag.
+if (typeof ProjectKanbanPage.prototype._loadStatuses === "function") {
+  patch(ProjectKanbanPage.prototype, {
+    setup() {
+      super.setup(...arguments);
+      this.woowProjectAiPaasLegacy = legacyTaskAi();
+    },
 
-  async _loadStatuses() {
-    if (!this.woowProjectAiPaasLegacy) {
-      return;
-    }
-    return super._loadStatuses(...arguments);
-  },
-});
+    async _loadStatuses() {
+      if (!this.woowProjectAiPaasLegacy) {
+        return;
+      }
+      return super._loadStatuses(...arguments);
+    },
+  });
+}

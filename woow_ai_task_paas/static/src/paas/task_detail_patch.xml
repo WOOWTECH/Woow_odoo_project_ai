@@ -10,7 +10,7 @@
            position="attributes">
       <attribute name="t-if">woowProjectAiPaasLegacy === true</attribute>
     </xpath>
-    <xpath expr="//t[@t-if=&quot;state.activeTab === 'chat'&quot;]" position="attributes">
+    <xpath expr="//t[@t-if=&quot;state.activeTab === 'chat'&quot; or @t-component='legacyUI.TaskChat']" position="attributes">
       <attribute name="t-if">state.activeTab === 'chat' and woowProjectAiPaasLegacy === true</attribute>
     </xpath>
     <xpath expr="//div[hasclass('o_woow_td_tabs')]" position="inside">

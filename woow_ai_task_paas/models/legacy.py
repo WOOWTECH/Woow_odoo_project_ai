@@ -9,7 +9,7 @@ anything (code, data, menus and tests stay).
 
 The switch is the system parameter ``woow_ai_task_paas.legacy_task_ai``: the
 old task AI is on only while it is ``true`` or ``1`` (read with sudo,
-stripped, lowercased) AND the task-chat guard of controllers/legacy.py
+stripped, lowercased), the session model exists AND the task-chat guard of controllers/legacy.py
 loaded (``TASK_CHAT_GUARD_LOADED``): without that guard the switch fails
 closed (the old routes could otherwise serve Project AI's task chats). It is
 not in Settings: it exists to run the platform's own tests of the old task
@@ -17,7 +17,7 @@ AI, or to bring the old task AI back on purpose (then also unpark its crons,
 docs/PAAS.md); never as a rollback. neutralize removes it, uninstall deletes
 it.
 
-Every platform touchpoint of this module fails soft (docs/PAAS.md): a
+On a compatible registry the bridge fails soft (docs/PAAS.md): a
 platform field or method is used only after an existence check, data
 functions, hooks and syncs log an unexpected error (ids, its type and code
 lines, never its text) and never raise, and a superuser write is corrected
@@ -32,6 +32,7 @@ import logging
 
 _logger = logging.getLogger(__name__)
 
+SESSION_MODEL = 'woow_paas_platform.agent_session'
 PARAM_PREFIX = 'woow_ai_task_paas.'
 LEGACY_PARAM = 'woow_ai_task_paas.legacy_task_ai'
 # {channel id: [active, group_public_id]} of the old task chats this module archived and restricted (the undo
@@ -95,9 +96,11 @@ def legacy_rule(rule):
 
 def legacy_task_ai_enabled(env):
     """True only while the old platform task AI is switched on (see the
-    module docstring): the parameter says so and the task-chat guard loaded."""
+    module docstring): sessions, the parameter and the task-chat guard are required."""
     from ..controllers import legacy as guard  # noqa: PLC0415 - the controllers import the models
-    if not guard.TASK_CHAT_GUARD_LOADED:
+    # A stale switch cannot enable a retired runtime. The retained support
+    # controller still implements _check_channel_access on both platforms.
+    if SESSION_MODEL not in env or not guard.TASK_CHAT_GUARD_LOADED:
         return False
     value = env['ir.config_parameter'].sudo().get_param(LEGACY_PARAM) or ''
     return str(value).strip().lower() in ('true', '1')

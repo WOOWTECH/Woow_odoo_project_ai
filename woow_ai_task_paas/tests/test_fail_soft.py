@@ -5,13 +5,14 @@ hooks log and never raise, and projects and tasks are still created; where
 doing nothing would be unsafe (counting live agent sessions), nothing is
 parked and the registry load logs CRITICAL."""
 
+from unittest import skipIf
 from unittest.mock import patch
 
 from odoo.tests.common import TransactionCase, tagged
 
 from odoo.addons.woow_ai_task_paas import hooks
 
-from .common import LEGACY_CRONS, SESSION, PaasBridgeFixtures
+from .common import HAS_PLATFORM_SESSION, LEGACY_CRONS, SESSION, PaasBridgeFixtures, requires_session
 
 
 @tagged('post_install', '-at_install')
@@ -57,6 +58,7 @@ class TestFailSoft(PaasBridgeFixtures, TransactionCase):
             project.sudo().write({'name': 'Renamed'})
         self.assertEqual(project.name, 'Renamed')
 
+    @requires_session
     def test_hooks_log_and_never_raise(self):
         Session = type(self.env[SESSION])
         with patch.object(Session, '_woow_project_ai_paas_park_crons', side_effect=RuntimeError('boom')), \
@@ -66,6 +68,7 @@ class TestFailSoft(PaasBridgeFixtures, TransactionCase):
                 self.assertLogs('odoo.addons.woow_ai_task_paas.hooks', 'ERROR'):
             hooks.uninstall_hook(self.env)
 
+    @requires_session
     def test_cron_parking_survives_a_failure_and_missing_crons(self):
         Session = self.env[SESSION]
         self.legacy_session.sudo().state = 'absent'
@@ -84,6 +87,7 @@ class TestFailSoft(PaasBridgeFixtures, TransactionCase):
         self.assertEqual(set(report['parked']), set(LEGACY_CRONS[1:]))
         self.assertTrue(missing.exists())
 
+    @requires_session
     def test_the_uninstall_hook_keeps_the_record_of_crons_it_could_not_unpark(self):
         Session = type(self.env[SESSION])
         ICP = self.env['ir.config_parameter'].sudo()
@@ -98,6 +102,39 @@ class TestFailSoft(PaasBridgeFixtures, TransactionCase):
         self.assertTrue(ICP.get_param('woow_ai_task_paas.parked_crons'))
         self.assertFalse(ICP.get_param('woow_ai_task_paas.legacy_task_ai'))
 
+    @skipIf(HAS_PLATFORM_SESSION, 'requires a retired platform')
+    def test_retired_hooks_do_not_operate_on_other_schedulers(self):
+        self.assertNotIn(SESSION, self.env)
+        params = self.env['ir.config_parameter'].sudo()
+        gateway = self.env.ref('woow_paas_platform.ir_cron_cleanup_woow_mcp_oauth')
+        before = gateway.active
+        self.assertFalse(params.get_param('woow_ai_task_paas.parked_crons'))
+        hooks.post_init_hook(self.env)
+        self.assertFalse(params.get_param('woow_ai_task_paas.parked_crons'))
+        self.assertTrue(gateway.exists())
+        gateway.invalidate_recordset(['active'])
+        self.assertEqual(gateway.active, before)
+
+    @skipIf(HAS_PLATFORM_SESSION, 'requires a retired platform')
+    def test_registry_refuses_an_orphaned_session_ledger_without_erasing_it(self):
+        params = self.env['ir.config_parameter'].sudo()
+        parked = '["%s"]' % LEGACY_CRONS[0]
+        params.set_param('woow_ai_task_paas.parked_crons', parked)
+        with self.assertRaisesRegex(RuntimeError, 'legacy session'):
+            self.env['ir.module.module']._woow_project_ai_paas_check_retirement()
+        self.assertEqual(params.get_param('woow_ai_task_paas.parked_crons'), parked)
+
+    def test_uninstall_keeps_parked_ledger_when_session_model_is_missing(self):
+        params = self.env['ir.config_parameter'].sudo()
+        parked = '["%s"]' % LEGACY_CRONS[0]
+        params.set_param('woow_ai_task_paas.parked_crons', parked)
+        params.set_param('woow_ai_task_paas.legacy_task_ai', 'True')
+        with patch.object(hooks, 'SESSION_MODEL', 'missing.legacy.session'):
+            hooks.uninstall_hook(self.env)
+        self.assertEqual(params.get_param('woow_ai_task_paas.parked_crons'), parked)
+        self.assertFalse(params.get_param('woow_ai_task_paas.legacy_task_ai'))
+
+    @requires_session
     def test_unknown_sessions_park_nothing(self):
         """If the platform renames the fields that tell a live session, nothing is parked (unknown counts as
         live) and it is logged CRITICAL, at registry load too."""

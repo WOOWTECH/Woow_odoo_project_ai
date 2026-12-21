@@ -27,21 +27,20 @@ from odoo.tools import file_open
 from odoo.addons.woow_ai_task_paas.controllers import legacy as legacy_controllers
 from odoo.addons.woow_ai_task_paas.models.legacy import LEGACY_CRONS, LEGACY_ROUTES, legacy_endpoint
 
+from .common import SESSION
+
 MODELS = (
     'woow_paas_platform.workspace_access',
     'woow_paas_platform.cloud_service',
-    'woow_paas_platform.agent_session',
 )
 FIELDS = {
     'project.task': ('chat_enabled', 'channel_id'),
     'project.project': ('use_agent_runtime', 'cloud_service_ids', 'cloud_service_id'),
-    'woow_paas_platform.agent_session': ('state', 'project_namespace_hash', 'project_id'),
     'woow_paas_platform.workspace_access': ('user_id', 'workspace_id'),
     'woow_paas_platform.cloud_service': ('project_ids', 'workspace_id'),
 }
 METHODS = {
     'project.task': ('_create_chat_channel',),
-    'woow_paas_platform.agent_session': ('_teardown_runtime',),
 }
 # backend form targets changed in code (models/project_task.py, models/project_project.py)
 TASK_FORM_TARGETS = ("//group[field[@name='chat_enabled']]", "//group[field[@name='channel_id']]",
@@ -56,7 +55,7 @@ TEMPLATES = {
 }
 JS_EXPORTS = {
     'static/src/paas/pages/task-detail/TaskDetailPage.js': ('TaskDetailPage', 'loadTask'),
-    'static/src/paas/pages/project-kanban/ProjectKanbanPage.js': ('ProjectKanbanPage', '_loadStatuses'),
+    'static/src/paas/pages/project-kanban/ProjectKanbanPage.js': ('ProjectKanbanPage', '_loadData'),
 }
 # what task_detail_patch.{js,xml} use of the platform's page besides its class and loadTask: the component it
 # renders the new tab's icon with, the tab switch, the props and state it reads, the tab classes
@@ -94,6 +93,26 @@ def assert_source_has(test, source, pattern, label):
 @tagged('post_install', '-at_install')
 class TestPlatformContract(TransactionCase):
 
+    def test_platform_profile(self):
+        # Independent of the bridge's own import decision. A half-retired
+        # platform must not silently select the less demanding test suite.
+        from odoo.addons.woow_paas_platform.controllers.ai_assistant import AiAssistantController
+        from odoo.addons.woow_ai_task_paas.models import HAS_PLATFORM_SESSION
+        legacy = SESSION in self.env
+        self.assertEqual(HAS_PLATFORM_SESSION, legacy)
+        self.assertEqual(hasattr(AiAssistantController, 'api_ai_chat_history'), legacy)
+        if legacy:
+            session = self.env[SESSION]
+            for field in ('state', 'project_namespace_hash', 'project_id'):
+                self.assertIn(field, session._fields)
+            self.assertTrue(callable(getattr(type(session), '_teardown_runtime', None)))
+            for name in ('_woow_project_ai_paas_park_crons', '_woow_project_ai_paas_unpark_crons',
+                         '_woow_project_ai_paas_teardown_all'):
+                self.assertTrue(callable(getattr(session, name, None)), name)
+        else:
+            self.assertTrue(callable(getattr(AiAssistantController, 'api_support_task_detail', None)))
+            self.assertIn('primary_cloud_service_id', self.env['project.task']._fields)
+
     def test_models(self):
         for model in MODELS:
             self.assertIn(model, self.env, model)
@@ -120,6 +139,14 @@ class TestPlatformContract(TransactionCase):
     def test_routes(self):
         routing = list(self.env['ir.http'].routing_map().iter_rules())
         rules = {rule.rule for rule in routing}
+        self.assertIn('/woow_project_ai_paas/task_chat', rules)
+        self.assertIn('/woow', rules)
+        self.assertIn('/my/tasks/<int:task_id>/woow_project_ai', rules)
+        self.assertIn('/api/support/tasks/detail/<int:task_id>', rules)
+        if SESSION not in self.env:
+            self.assertFalse({url for url in rules if url.startswith('/api/ai/')})
+            self.assertFalse({rule.rule for rule in routing if legacy_endpoint(rule.endpoint)})
+            return
         self.assertLessEqual(LEGACY_ROUTES, rules)
         # a new old-AI route must come with a bridge release
         self.assertEqual({rule for rule in rules if rule.startswith('/api/ai/')}, set(LEGACY_ROUTES))
@@ -130,8 +157,6 @@ class TestPlatformContract(TransactionCase):
         types = {rule.rule: rule.endpoint.routing.get('type') for rule in routing if rule.rule in LEGACY_ROUTES}
         self.assertEqual({rule for rule, kind in types.items() if kind == 'http'},
                          {'/api/ai/chat/upload', '/api/ai/stream/<int:channel_id>'})
-        self.assertIn('/woow', rules)
-        self.assertIn('/my/tasks/<int:task_id>/woow_project_ai', rules)
 
     def test_woow_bundle(self):
         """The platform's /woow bundle exists under its name and carries this module's files."""
@@ -145,6 +170,11 @@ class TestPlatformContract(TransactionCase):
     def test_crons(self):
         for xmlid in LEGACY_CRONS:
             cron = self.env.ref(xmlid, raise_if_not_found=False)
+            if SESSION not in self.env:
+                self.assertFalse(cron, xmlid)
+                self.assertFalse(self.env.ref(xmlid.replace('woow_paas_platform.', 'woow_paas_legacy_agent.'),
+                                              raise_if_not_found=False), xmlid)
+                continue
             self.assertTrue(cron, xmlid)
             self.assertEqual(cron._name, 'ir.cron', xmlid)
             # noupdate: a platform upgrade never re-activates a parked cron
@@ -153,14 +183,14 @@ class TestPlatformContract(TransactionCase):
             self.assertTrue(data.noupdate, xmlid)
 
     def test_backend_arch(self):
-        # the switch on: the combined platform arch, untouched by this module
+        # The old switch restores the original form only on a session-capable platform.
         self.env['ir.config_parameter'].sudo().set_param('woow_ai_task_paas.legacy_task_ai', 'True')
         task_arch = etree.fromstring(self.env['project.task'].get_view(view_type='form')['arch'])
         for xpath in TASK_FORM_TARGETS:
             self.assertEqual(len(task_arch.xpath(xpath)), 1, xpath)
         project_arch = etree.fromstring(self.env['project.project'].get_view(view_type='form')['arch'])
         for xpath in PROJECT_FORM_TARGETS:
-            self.assertEqual(len(project_arch.xpath(xpath)), 1, xpath)
+            self.assertEqual(len(project_arch.xpath(xpath)), 1 if SESSION in self.env else 0, xpath)
 
     def test_woow_template_anchors(self):
         platform = get_module_path('woow_paas_platform')
@@ -184,6 +214,12 @@ class TestPlatformContract(TransactionCase):
             source = platform_source(path)
             assert_source_has(self, source, r'export\s+class\s+%s\b' % cls_name, path)
             assert_source_has(self, source, r'\n\s+(async\s+)?%s\s*\(' % re.escape(method), path)
+        kanban = platform_source('static/src/paas/pages/project-kanban/ProjectKanbanPage.js')
+        if SESSION in self.env:
+            assert_source_has(self, kanban, r'\n\s+(async\s+)?_loadStatuses\s*\(', 'legacy kanban')
+        else:
+            self.assertNotIn('_loadStatuses(', kanban)
+            self.assertIn('legacyAgentUI()', kanban)
         source = platform_source(TASK_PAGE_JS)
         for label, pattern in TASK_PAGE_USES.items():
             assert_source_has(self, source, pattern, label)

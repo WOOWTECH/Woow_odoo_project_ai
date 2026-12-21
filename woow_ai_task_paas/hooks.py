@@ -5,11 +5,9 @@ import logging
 
 from odoo.addons.woow_ai_task.tools.logs import log_unexpected
 
-from .models.legacy import KEPT_PARAMS, PARAM_PREFIX, PARKED_PARAM
+from .models.legacy import KEPT_PARAMS, PARAM_PREFIX, PARKED_PARAM, SESSION_MODEL
 
 _logger = logging.getLogger(__name__)
-
-SESSION_MODEL = 'woow_paas_platform.agent_session'
 
 
 def post_init_hook(env):
@@ -33,7 +31,12 @@ def uninstall_hook(env):
     a running job, or an error): those crons are logged."""
     keep = set(KEPT_PARAMS)
     try:
-        report = env[SESSION_MODEL]._woow_project_ai_paas_unpark_crons() if SESSION_MODEL in env else {}
+        if SESSION_MODEL in env:
+            report = env[SESSION_MODEL]._woow_project_ai_paas_unpark_crons()
+        else:
+            # No owner can confirm an undo. Preserve its ledger on uninstall.
+            keep.add(PARKED_PARAM)
+            report = {}
         if report.get('retry') or report.get('error'):
             keep.add(PARKED_PARAM)
             # a person activates them (a running job held one: expected, so a warning; an error: logged as such)
