@@ -10,11 +10,12 @@ from unittest.mock import patch
 
 from odoo.tests.common import TransactionCase, tagged
 
-from .common import SESSION, PaasBridgeFixtures
+from .common import SESSION, PaasBridgeFixtures, requires_session
 
 LIVE_STATES = ('spawning', 'active', 'reaped', 'degraded', 'spawn_failed')
 
 
+@requires_session
 @tagged('post_install', '-at_install')
 class TestStagingHelpers(PaasBridgeFixtures, TransactionCase):
 

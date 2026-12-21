@@ -17,7 +17,8 @@ patch(TaskDetailPage.prototype, {
   setup() {
     super.setup(...arguments);
     this.woowProjectAiPaas = useState({ info: null });
-    this.woowProjectAiPaasLegacy = legacyTaskAi();
+    // Platforms with optional UI slots have retired the built-in chat.
+    this.woowProjectAiPaasLegacy = !("legacyUI" in this) && legacyTaskAi();
     onWillUpdateProps((nextProps) => {
       if (nextProps.taskId !== this.props.taskId) {
         this.woowProjectAiPaas.info = null;

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Project AI - PaaS',
-    'version': '18.0.1.0.0',
+    'version': '18.0.1.1.1',
     'category': 'Services/Project',
     'summary': 'Project AI on the PaaS platform: the customer AI chat on the /woow task page, the old platform task AI '
                'switched off',
@@ -11,14 +11,18 @@ Project AI - PaaS
 
 Bridge between Project AI (woow_ai_task) and the PaaS platform
 (woow_paas_platform), installed automatically with both. It changes no
-platform code: everything is done by inheritance, and every platform
-touchpoint fails soft (see docs/PAAS.md in the repository).
+platform code. On a retired platform a remaining session model, table,
+cron or parked ledger stops registry loading for ownership review.
+This release does not migrate sessions or reinstall their owner.
 
 * /woow task page: a "Customer AI Chat" tab, Odoo's own Discuss page of the
   task's customer AI chat embedded, with "Open this chat in a new tab"; the
   internal AI chat stays in the backend task form. /my/tasks keeps Project
   AI's own section.
-* The old platform task AI is switched off, not deleted: its /api/ai/
+* Platforms with the old agent runtime retired keep the customer chat,
+  membership sync and access guards. No session model is installed and
+  the former switch cannot turn the old runtime back on.
+* On platforms with built-in sessions the old task AI is switched off: its /api/ai/
   routes are refused, no project turns its agent runtime on, no task enables
   the old chat, the platform's own "Task Chat: ..." channels are archived and
   restricted to administrators (their old values recorded for an exact

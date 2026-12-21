@@ -15,9 +15,10 @@ from odoo.tests.common import TransactionCase, tagged
 from odoo.addons import woow_ai_task_paas
 from odoo.addons.woow_ai_task_paas import hooks
 
-from .common import LEGACY_CRONS, PARKED_PARAM, SESSION, PaasBridgeFixtures
+from .common import LEGACY_CRONS, PARKED_PARAM, SESSION, PaasBridgeFixtures, requires_session
 
 
+@requires_session
 @tagged('post_install', '-at_install')
 class TestCronLockSafe(PaasBridgeFixtures, TransactionCase):
 
@@ -53,6 +54,7 @@ class TestCronLockSafe(PaasBridgeFixtures, TransactionCase):
 
     def test_park_skips_a_held_cron_and_rolls_nothing_back(self):
         held_xmlid, others = LEGACY_CRONS[0], LEGACY_CRONS[1:]
+        held_before = self.active_of(held_xmlid)
         self.env['ir.config_parameter'].sudo().set_param(PARKED_PARAM, False)
         with self.held(self.crons[held_xmlid]):
             # the other three active again (this transaction's own rows: not skipped by SKIP LOCKED)
@@ -63,16 +65,22 @@ class TestCronLockSafe(PaasBridgeFixtures, TransactionCase):
         self.assertEqual(report['live'], 0)
         self.assertEqual(set(report['parked']), set(others))
         self.assertEqual(report['retry'], [held_xmlid])
+        self.assertEqual(self.active_of(held_xmlid), held_before)
         for xmlid in others:
             self.assertFalse(self.active_of(xmlid), xmlid)
         self.assertEqual(set(self.parked()), set(others))
         # nothing of this transaction was rolled back
         self.assertTrue(marker.exists())
         self.assertEqual(marker.name, 'Written before parking')
-        # again, nobody holding a row: nothing more to park (the held one was not active), nothing recorded twice
+        # Once unlocked, an originally active held cron can be parked; an
+        # originally inactive one stays untouched. Previously parked crons
+        # must never be recorded twice in either case.
         again = self.Session._woow_project_ai_paas_park_crons()
-        self.assertEqual(again['parked'], [])
-        self.assertEqual(set(self.parked()), set(others))
+        self.assertEqual(again['parked'], [held_xmlid] if held_before else [])
+        self.assertFalse(self.active_of(held_xmlid))
+        parked = self.parked()
+        self.assertEqual(set(parked), set(others) | ({held_xmlid} if held_before else set()))
+        self.assertEqual(len(parked), len(set(parked)))
 
     def test_unpark_skips_a_held_cron(self):
         held_xmlid = LEGACY_CRONS[2]
@@ -131,6 +139,7 @@ class TestCronLockSafe(PaasBridgeFixtures, TransactionCase):
         self.assertEqual(set(self.parked()), set(LEGACY_CRONS))
 
 
+@requires_session
 @tagged('post_install', '-at_install')
 class TestCronLockSafeSerialization(PaasBridgeFixtures, TransactionCase):
     """Alone in its class (its own transaction): the other connection commits a change to a cron row, which any
