@@ -1,0 +1,41 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* woow_ai_task_document_management
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 18.0-20250807\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-25 10:00+0000\n"
+"PO-Revision-Date: 2026-12-25 10:00+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: \n"
+
+#. module: woow_ai_task_document_management
+#: model:ir.module.module,shortdesc:base.module_woow_ai_task_document_management
+msgid "Project AI - Document Management"
+msgstr ""
+
+#. module: woow_ai_task_document_management
+#: model:ir.module.module,summary:base.module_woow_ai_task_document_management
+msgid ""
+"Filing rules never copy a file of a task AI conversation into a document folder"
+msgstr ""
+
+#. module: woow_ai_task_document_management
+#: model:ir.module.module,description:base.module_woow_ai_task_document_management
+msgid ""
+"\n"
+"Bridge between Project AI (woow_ai_task) and Woow Document Management\n"
+"(woow_document_management), installed automatically with both.\n"
+"\n"
+"A filing rule copies every file attached to records of its kind into a\n"
+"document folder, as superuser, for everyone who may read the folder. A file\n"
+"of a task AI conversation stays in its conversation: a rule on Discussion\n"
+"Channel files the other channels' files, never a task chat's (new files,\n"
+"files moved onto a chat, and the backfill of existing files).\n"
+msgstr ""

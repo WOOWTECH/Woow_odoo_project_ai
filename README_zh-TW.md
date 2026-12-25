@@ -25,17 +25,17 @@ Odoo 18 模組：**專案 AI**。專案替每個對話選一個 **AI 助理**，
 
 | 模組 | 版本 | 內容 |
 |---|---|---|
-| `woow_ai_task` | 18.0.1.3.0 | 專案 AI：每張任務的內部／客戶 AI 對話；AI 顧問（表單顧問）的機制 |
-| `woow_ai_task_portal_discuss` | 18.0.1.0.0 | 橋接模組，裝了 `woow_odoo_portal_discuss` 就自動安裝：任務對話不出現在 `/my/discussions`、它的分頁和卡片 |
-| `woow_ai_task_portal_notification` | 18.0.1.0.0 | 橋接模組，裝了 `woow_portal_notification_discuss` 就自動安裝：通知中心的未讀對話數只算 `/my/discussions` 列出的對話；客戶的任務 AI 對話未讀訊息另有通知和 `/my` 卡片，連到任務頁 |
-| `woow_ai_task_snailmail` | 18.0.1.0.0 | 橋接模組，裝了 `snailmail`（Odoo 裝 `mail` 時會一起裝）就自動安裝：任務 AI 對話的檔案永遠不會放進郵寄信件 |
-| `woow_ai_task_document_management` | 18.0.1.0.0 | 橋接模組，裝了 `woow_document_management` 就自動安裝：歸檔規則永遠不會把任務 AI 對話的檔案複製到文件資料夾 |
-| `woow_ai_task_paas` | 18.0.1.0.0 | 橋接模組，裝了 PaaS 平台（`woow_paas_platform`）就自動安裝：`/woow` 任務頁的客戶 AI 對話、停用平台舊的任務 AI（不刪除）、任務對話成員跟著 workspace 成員和服務綁定、只有專案經理能設定專案 AI（[docs/PAAS.md](docs/PAAS.md)） |
-| `woow_ai_task_crm` | 18.0.1.0.0 | CRM 商機的 AI 顧問（範本）：只在需要時手動安裝，系統管理員開啟前都是關的 |
+| `woow_ai_task` | 18.0.1.3.1 | 專案 AI：每張任務的內部／客戶 AI 對話；AI 顧問（表單顧問）的機制 |
+| `woow_ai_task_portal_discuss` | 18.0.1.0.1 | 橋接模組，裝了 `woow_odoo_portal_discuss` 就自動安裝：任務對話不出現在 `/my/discussions`、它的分頁和卡片 |
+| `woow_ai_task_portal_notification` | 18.0.1.0.1 | 橋接模組，裝了 `woow_portal_notification_discuss` 就自動安裝：通知中心的未讀對話數只算 `/my/discussions` 列出的對話；客戶的任務 AI 對話未讀訊息另有通知和 `/my` 卡片，連到任務頁 |
+| `woow_ai_task_snailmail` | 18.0.1.0.1 | 橋接模組，裝了 `snailmail`（Odoo 裝 `mail` 時會一起裝）就自動安裝：任務 AI 對話的檔案永遠不會放進郵寄信件 |
+| `woow_ai_task_document_management` | 18.0.1.0.1 | 橋接模組，裝了 `woow_document_management` 就自動安裝：歸檔規則永遠不會把任務 AI 對話的檔案複製到文件資料夾 |
+| `woow_ai_task_paas` | 18.0.1.1.2 | 橋接模組，裝了 PaaS 平台（`woow_paas_platform`）就自動安裝：`/woow` 任務頁的客戶 AI 對話、停用平台舊的任務 AI（不刪除）、任務對話成員跟著 workspace 成員和服務綁定、只有專案經理能設定專案 AI（[docs/PAAS.md](docs/PAAS.md)） |
+| `woow_ai_task_crm` | 18.0.1.0.1 | CRM 商機的 AI 顧問（範本）：只在需要時手動安裝，系統管理員開啟前都是關的 |
 
 ## 對齊（合約 v1.4）
 
-Discuss AI、專案 AI、Live Chat AI 靠同一份書面合約維持一致的設定方式與運作方式：連線與助理的欄位、角色與選單、一則訊息怎麼處理、n8n 與 LiteLLM 的請求格式、使用者看到什麼、紀錄與用量、`neutralize.sql`、繁中用詞、升級規則。**這一版（18.0.1.3.0）依合約 v1.4。** 合約套件就在這個 repository 裡，一字不差地複製：`docs/CONTRACT.md` 和 `woow_ai_task/tests/contract/`（這裡不改；合約出新版時兩者一起換）。`woow_ai_task/tests/test_contract.py` 對本模組跑合約的 15 項檢查（`--test-tags woow_ai_contract`）。專案 AI 在合約 3.1 的值：LiteLLM 回答用串流、系統訊息有身分區塊、人的發言前面有系統加的發言者標籤：內部對話（發言的都是員工）是 `[姓名] `，客戶對話是 `[客戶 姓名] `／`[負責同事 姓名] `／`[其他 姓名] `（既不是同事也不是入口網站使用者的人）（名字含 `@` 時視為沒有名字：`[客戶] `，內部對話則不加標籤）。
+Discuss AI、專案 AI、Live Chat AI 靠同一份書面合約維持一致的設定方式與運作方式：連線與助理的欄位、角色與選單、一則訊息怎麼處理、n8n 與 LiteLLM 的請求格式、使用者看到什麼、紀錄與用量、`neutralize.sql`、繁中用詞、升級規則。**這一版（18.0.1.3.1）依合約 v1.4。** 合約套件就在這個 repository 裡，一字不差地複製：`docs/CONTRACT.md` 和 `woow_ai_task/tests/contract/`（這裡不改；合約出新版時兩者一起換）。`woow_ai_task/tests/test_contract.py` 對本模組跑合約的 15 項檢查（`--test-tags woow_ai_contract`）。專案 AI 在合約 3.1 的值：LiteLLM 回答用串流、系統訊息有身分區塊、人的發言前面有系統加的發言者標籤：內部對話（發言的都是員工）是 `[姓名] `，客戶對話是 `[客戶 姓名] `／`[負責同事 姓名] `／`[其他 姓名] `（既不是同事也不是入口網站使用者的人）（名字含 `@` 時視為沒有名字：`[客戶] `，內部對話則不加標籤）。
 
 合約 v1.4 新增的規則（2026-11-28 的實測發現：免費模型在 Live Chat 的回答最後多寫一行「[Response]」，照原樣發出去了）：
 
@@ -91,6 +91,8 @@ print(env.cr.fetchone()[0])  # cost=<起始>..<總計>：拿 <總計> 和 jit_ab
 翻譯：安裝時載入本模組的繁中字串；升級時，管理員自己改過的本模組翻譯會被覆蓋。
 
 18.0.1.1.0 加上 AI 顧問（預設關閉）：從 18.0.1.0.0 `-u woow_ai_task` 會加三張表（其中一張是「預覽影響」的暫存模型）和任務一個欄位，不會讓任何助理停止回答；AI 拿到的任務摘要每個值現在都會和被諮詢紀錄的值一樣清理（說明、開啟方式和回復見下面「AI 顧問」）。
+
+18.0.1.3.1（以及其他模組對應的版本，見上表）只補齊文字：模組的名稱、摘要與說明有繁體中文，沒有空白的翻譯，每個模組都有 zh_TW 檔。其他模組擁有的模型名稱（任務、聯絡人等）不放在這些檔案裡，由它們自己的模組翻譯（重新匯出後請刪掉）。沒有欄位、不需要遷移；AI 收到的內容不變（給 AI 的繁體中文協定文字永遠不翻譯）。
 
 18.0.1.3.0（合約 v1.4，見上面「對齊」）沒有欄位變更，不需要遷移：`-u woow_ai_task` 只換程式，回答結尾的 `[Response]` 這類範本行不再發出去。
 

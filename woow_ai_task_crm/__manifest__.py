@@ -1,15 +1,15 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Project AI - CRM',
-    'version': '18.0.1.0.0',
+    'version': '18.0.1.0.1',
     'category': 'Services/Project',
     'summary': 'AI form consultant for CRM leads (a template, off until a system administrator enables it)',
     'description': """
 Project AI - CRM
 ================
 
-「詢問 AI 顧問」 on CRM leads and opportunities, with the AI form consultant
-of Project AI (woow_ai_task):
+"Ask the AI Consultant" on CRM leads and opportunities, with the AI form
+consultant of Project AI (woow_ai_task):
 
 * "Ask the AI Consultant" continues the latest open consultation task of the
   lead the user may use; "New Topic" always starts a new one; the "AI
@@ -39,7 +39,7 @@ of Project AI (woow_ai_task):
   missing), and keep it in every image that serves the database once
   installed
 
-See the Project AI README and docs/PROJECT.md (「AI 顧問」).
+See the Project AI README and docs/PROJECT.md (its AI consultant section).
     """,
     'author': 'WOOWTECH',
     'website': 'https://github.com/WOOWTECH/Woow_odoo_project_ai',

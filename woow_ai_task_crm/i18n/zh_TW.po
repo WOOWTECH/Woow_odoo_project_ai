@@ -10,6 +10,7 @@ msgstr ""
 "PO-Revision-Date: 2026-11-25 15:23+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
+"Language: zh_TW\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
@@ -54,11 +55,6 @@ msgstr ""
 "%(readers)s 位。"
 
 #. module: woow_ai_task_crm
-#: model:ir.model,name:woow_ai_task_crm.model_crm_lead
-msgid "Lead/Opportunity"
-msgstr ""
-
-#. module: woow_ai_task_crm
 #. odoo-python
 #: code:addons/woow_ai_task_crm/models/crm_lead.py:0
 msgid "New Topic"
@@ -68,11 +64,6 @@ msgstr "開新議題"
 #: model:ir.model.fields,field_description:woow_ai_task_crm.field_project_task__woow_project_ai_consult_lead_id
 msgid "Opportunity"
 msgstr "商機"
-
-#. module: woow_ai_task_crm
-#: model:ir.model,name:woow_ai_task_crm.model_project_task
-msgid "Task"
-msgstr ""
 
 #. module: woow_ai_task_crm
 #: model:ir.model.fields,help:woow_ai_task_crm.field_crm_lead__woow_project_ai_consult_enabled
@@ -91,6 +82,13 @@ msgstr "這張顧問任務諮詢的潛在商機或商機（由「詢問 AI 顧�
 
 #. module: woow_ai_task_crm
 #. odoo-python
+#: code:addons/woow_ai_task_crm/__init__.py:0
+msgid ""
+"Update Project AI first (-u woow_ai_task, to 18.0.1.1.0), then install Project AI - CRM."
+msgstr "請先更新專案 AI（-u woow_ai_task，到 18.0.1.1.0），再安裝「專案 AI - CRM」。"
+
+#. module: woow_ai_task_crm
+#. odoo-python
 #: code:addons/woow_ai_task_crm/models/crm_lead.py:0
 msgid ""
 "Visitors type leads' names, company names and campaign, source and medium "
@@ -100,3 +98,80 @@ msgid ""
 msgstr ""
 "商機名稱、公司名稱和行銷活動、來源、媒介名稱也可能是訪客打的（網站表單、Live Chat）：裡面的電子郵件、電話號碼和 IP "
 "位址會用比對規則遮蔽，這不是保證；人名和地址不會遮蔽。"
+
+#. module: woow_ai_task_crm
+#: model:ir.module.module,shortdesc:base.module_woow_ai_task_crm
+msgid "Project AI - CRM"
+msgstr "專案 AI - CRM"
+
+#. module: woow_ai_task_crm
+#: model:ir.module.module,summary:base.module_woow_ai_task_crm
+msgid ""
+"AI form consultant for CRM leads (a template, off until a system administrator enables it)"
+msgstr "CRM 商機的 AI 顧問（範本，系統管理員啟用前都是關閉的）"
+
+#. module: woow_ai_task_crm
+#: model:ir.module.module,description:base.module_woow_ai_task_crm
+msgid ""
+"\n"
+"Project AI - CRM\n"
+"================\n"
+"\n"
+"\"Ask the AI Consultant\" on CRM leads and opportunities, with the AI form\n"
+"consultant of Project AI (woow_ai_task):\n"
+"\n"
+"* \"Ask the AI Consultant\" continues the latest open consultation task of the\n"
+"  lead the user may use; \"New Topic\" always starts a new one; the \"AI\n"
+"  Consultations\" smart button lists the ones the user can read. The task is\n"
+"  named after the lead and its internal AI chat opens in a chat window\n"
+"* The internal AI gets the lead's type, stage, priority, company name,\n"
+"  salesperson, sales team, expected revenue, probability, expected closing,\n"
+"  tags, source, medium, campaign and lost reason, read with the asker's own\n"
+"  rights. Never the contact fields (e-mail, phone, address, contact name),\n"
+"  the chatter, the files or the activities. The lead's Notes are free text\n"
+"  that can hold what visitors typed (a Live Chat conversation, a web form's\n"
+"  extra fields): they are sent only while the setting's \"Send the Notes\" is\n"
+"  on. E-mail addresses, phone numbers and IP addresses in the text sent are\n"
+"  masked by patterns, which is not a guarantee; names and postal addresses\n"
+"  are not masked. Nothing goes to the customer tab\n"
+"* Once enabled, only people who can read the lead (Odoo's own lead rules)\n"
+"  use its consultation chats; a reassigned, merged or deleted lead updates\n"
+"  who may stay, and a deleted lead's consultation tasks lose its name\n"
+"* Installed only on purpose, switched off. It installs CRM and CRM's own\n"
+"  bridges for the apps already there (e.g. website_crm, crm_livechat).\n"
+"  Where CRM is not installed yet: while Default Access Rights (Settings >\n"
+"  Users) is on, which is Odoo's default, Odoo gives every existing employee\n"
+"  the groups CRM adds to the default user template, Sales Administrator\n"
+"  included, who reads every lead. Review the Sales rights before enabling\n"
+"* Update Project AI (woow_ai_task 18.0.1.1.0) before installing it (it\n"
+"  refuses otherwise, but by then Odoo has already installed CRM where it was\n"
+"  missing), and keep it in every image that serves the database once\n"
+"  installed\n"
+"\n"
+"See the Project AI README and docs/PROJECT.md (its AI consultant section).\n"
+msgstr ""
+"\n"
+"專案 AI - CRM\n"
+"================\n"
+"\n"
+"在 CRM 潛在商機與商機上「詢問 AI 顧問」，使用專案 AI（woow_ai_task）的 AI 顧問：\n"
+"\n"
+"* 「詢問 AI 顧問」會接續這筆商機最近一個未結束、且使用者可以使用的顧問任務；「開新議題」\n"
+"  一定建立新的；「AI 顧問」智慧按鈕列出使用者讀得到的顧問任務。任務以商機命名，\n"
+"  它的內部 AI 對話會開在聊天視窗\n"
+"* 內部 AI 會收到商機的類型、階段、優先等級、公司名稱、銷售人員、銷售團隊、預期收入、成功率、\n"
+"  預期結束日、標籤、來源、媒介、推廣活動與損失原因，以提問者本人的權限讀取。絕不包含聯絡欄位\n"
+"  （電子郵件、電話、地址、聯絡人姓名）、留言紀錄、檔案或活動。商機的備註是自由文字，可能含有\n"
+"  訪客輸入的內容（線上客服對話、網站表單的額外欄位）：只有在設定的「送出備註」開啟時才會送出。\n"
+"  送出的文字裡，電子郵件地址、電話號碼與 IP 位址會依樣式遮蔽，但不保證完全遮蔽；\n"
+"  姓名與郵寄地址不會遮蔽。沒有任何內容會送到客戶分頁\n"
+"* 啟用後，只有讀得到這筆商機的人（依 Odoo 自己的商機規則）才能使用它的顧問對話；商機重新指派、\n"
+"  合併或刪除時，可以留在對話裡的人會跟著更新，被刪除商機的顧問任務也不再帶有它的名稱\n"
+"* 只在需要時手動安裝，安裝後是關閉的。它會安裝 CRM，以及 CRM 為既有應用程式提供的橋接模組\n"
+"  （例如 website_crm、crm_livechat）。還沒安裝 CRM 的資料庫：「預設存取權限」（設定 > 使用者）\n"
+"  開啟時（Odoo 的預設），Odoo 會把 CRM 加到預設使用者範本的群組給每一位現有員工，包括能讀取\n"
+"  所有商機的銷售管理員。啟用前請先檢查銷售權限\n"
+"* 安裝前請先更新專案 AI（woow_ai_task 18.0.1.1.0）（否則會拒絕安裝，但那時 Odoo 已經把缺少的\n"
+"  CRM 裝好了）；安裝後，每個服務這個資料庫的映像都要保留本模組\n"
+"\n"
+"請見專案 AI 的 README 與 docs/PROJECT.md（AI 顧問一節）。\n"

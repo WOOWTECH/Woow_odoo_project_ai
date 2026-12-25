@@ -30,13 +30,13 @@ This repository's modules (`woow_ai_task`, its five bridges and the CRM template
 
 | Module | Status | What it does |
 |---|---|---|
-| `woow_ai_task` | 18.0.1.3.0 | Project AI: internal and customer AI chats on every task; the AI form consultant's mechanism |
-| `woow_ai_task_portal_discuss` | 18.0.1.0.0 | Bridge, installed automatically with `woow_odoo_portal_discuss`: task chats stay out of `/my/discussions`, its tabs and its card |
-| `woow_ai_task_portal_notification` | 18.0.1.0.0 | Bridge, installed automatically with `woow_portal_notification_discuss`: the notification centre's unread conversations count what `/my/discussions` shows; the unread messages of the customer's task AI chats get their own notice and `/my` card, which open the task page |
-| `woow_ai_task_snailmail` | 18.0.1.0.0 | Bridge, installed automatically with `snailmail` (which Odoo installs with `mail`): a file of a task AI chat is never put in a letter |
-| `woow_ai_task_document_management` | 18.0.1.0.0 | Bridge, installed automatically with `woow_document_management`: a filing rule never copies a file of a task AI chat into a document folder |
-| `woow_ai_task_paas` | 18.0.1.0.0 | Bridge, installed automatically with the PaaS platform (`woow_paas_platform`): the customer AI chat on the `/woow` task page, the platform's old task AI switched off (not deleted), task chat members following workspace membership and service bindings, the project AI settings for project managers only ([docs/PAAS.md](docs/PAAS.md)) |
-| `woow_ai_task_crm` | 18.0.1.0.0 | AI form consultant for CRM leads (a template): installed only on purpose, switched off until a system administrator enables it |
+| `woow_ai_task` | 18.0.1.3.1 | Project AI: internal and customer AI chats on every task; the AI form consultant's mechanism |
+| `woow_ai_task_portal_discuss` | 18.0.1.0.1 | Bridge, installed automatically with `woow_odoo_portal_discuss`: task chats stay out of `/my/discussions`, its tabs and its card |
+| `woow_ai_task_portal_notification` | 18.0.1.0.1 | Bridge, installed automatically with `woow_portal_notification_discuss`: the notification centre's unread conversations count what `/my/discussions` shows; the unread messages of the customer's task AI chats get their own notice and `/my` card, which open the task page |
+| `woow_ai_task_snailmail` | 18.0.1.0.1 | Bridge, installed automatically with `snailmail` (which Odoo installs with `mail`): a file of a task AI chat is never put in a letter |
+| `woow_ai_task_document_management` | 18.0.1.0.1 | Bridge, installed automatically with `woow_document_management`: a filing rule never copies a file of a task AI chat into a document folder |
+| `woow_ai_task_paas` | 18.0.1.1.2 | Bridge, installed automatically with the PaaS platform (`woow_paas_platform`): the customer AI chat on the `/woow` task page, the platform's old task AI switched off (not deleted), task chat members following workspace membership and service bindings, the project AI settings for project managers only ([docs/PAAS.md](docs/PAAS.md)) |
+| `woow_ai_task_crm` | 18.0.1.0.1 | AI form consultant for CRM leads (a template): installed only on purpose, switched off until a system administrator enables it |
 
 ## Alignment (contract v1.4)
 
@@ -44,7 +44,7 @@ Discuss AI, Project AI and Live Chat AI are configured and run the same
 way through one written contract: connection and assistant fields, roles
 and menus, how a turn runs, the n8n and LiteLLM wire formats, what people
 see, logs and usage, `neutralize.sql`, the zh_TW glossary and the upgrade
-rules. **This release (18.0.1.3.0) implements contract v1.4.** Its package
+rules. **This release (18.0.1.3.1) implements contract v1.4.** Its package
 is in this repository, copied byte for byte: `docs/CONTRACT.md` and
 `woow_ai_task/tests/contract/` (never edited here; a new contract version
 replaces both). `woow_ai_task/tests/test_contract.py` runs its fifteen
@@ -286,6 +286,13 @@ transient model) and one task column, and nothing stops answering; every
 value of the task summary the AI gets is now cleaned like the consulted
 records' (see *AI form consultant* below for that, for enabling it and for
 the rollback).
+
+18.0.1.3.1 (and the matching versions of the other modules, table above)
+only completes the texts: names, summaries and descriptions of the modules
+in Traditional Chinese, no empty translation left, a zh_TW file for every
+module. The names of models other modules own (Task, Contact, ...) are not in
+these files: their own module translates them (drop them after an export). No field, no migration; what the AI receives is unchanged (its
+Traditional Chinese protocol text is never translated).
 
 18.0.1.3.0 (contract v1.4, above) changes no field and needs no migration:
 `-u woow_ai_task` only replaces the code; a template line at the end of an

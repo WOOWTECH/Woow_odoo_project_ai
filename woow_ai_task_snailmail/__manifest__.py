@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Project AI - Snailmail',
-    'version': '18.0.1.0.0',
+    'version': '18.0.1.0.1',
     'category': 'Services/Project',
     'summary': 'A file of a task AI conversation is never sent by post',
     'description': """

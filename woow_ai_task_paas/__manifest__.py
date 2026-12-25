@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Project AI - PaaS',
-    'version': '18.0.1.1.1',
+    'version': '18.0.1.1.2',
     'category': 'Services/Project',
     'summary': 'Project AI on the PaaS platform: the customer AI chat on the /woow task page, the old platform task AI '
                'switched off',
