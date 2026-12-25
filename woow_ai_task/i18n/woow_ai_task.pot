@@ -402,11 +402,6 @@ msgid "About the Internal AI Assistant"
 msgstr ""
 
 #. module: woow_ai_task
-#: model:ir.model,name:woow_ai_task.model_res_groups
-msgid "Access Groups"
-msgstr ""
-
-#. module: woow_ai_task
 #: model:ir.model.fields,field_description:woow_ai_task.field_woow_project_ai_assistant__active
 #: model:ir.model.fields,field_description:woow_ai_task.field_woow_project_ai_connection__active
 msgid "Active"
@@ -472,11 +467,6 @@ msgstr ""
 #. module: woow_ai_task
 #: model_terms:ir.ui.view,arch_db:woow_ai_task.view_woow_project_ai_connection_list
 msgid "Assistants"
-msgstr ""
-
-#. module: woow_ai_task
-#: model:ir.model,name:woow_ai_task.model_ir_attachment
-msgid "Attachment"
 msgstr ""
 
 #. module: woow_ai_task
@@ -549,11 +539,6 @@ msgid "Capabilities"
 msgstr ""
 
 #. module: woow_ai_task
-#: model:ir.model,name:woow_ai_task.model_discuss_channel_member
-msgid "Channel Member"
-msgstr ""
-
-#. module: woow_ai_task
 #. odoo-python
 #: code:addons/woow_ai_task/models/consult_profile.py:0
 msgid "Choose a consultation project before enabling the AI consultant."
@@ -562,16 +547,6 @@ msgstr ""
 #. module: woow_ai_task
 #: model_terms:ir.ui.view,arch_db:woow_ai_task.view_woow_project_ai_consult_preview_form
 msgid "Close"
-msgstr ""
-
-#. module: woow_ai_task
-#: model:ir.model,name:woow_ai_task.model_project_collaborator
-msgid "Collaborators in project shared"
-msgstr ""
-
-#. module: woow_ai_task
-#: model:ir.model,name:woow_ai_task.model_bus_bus
-msgid "Communication Bus"
 msgstr ""
 
 #. module: woow_ai_task
@@ -626,17 +601,6 @@ msgstr ""
 #. odoo-python
 #: code:addons/woow_ai_task/models/project_task.py:0
 msgid "Consulted before: %(kind)s: %(name)s"
-msgstr ""
-
-#. module: woow_ai_task
-#: model:ir.model,name:woow_ai_task.model_res_partner
-msgid "Contact"
-msgstr ""
-
-#. module: woow_ai_task
-#: model:ir.model.fields,field_description:woow_ai_task.field_mail_mail__body
-#: model:ir.model.fields,field_description:woow_ai_task.field_mail_message__body
-msgid "Contents"
 msgstr ""
 
 #. module: woow_ai_task
@@ -822,11 +786,6 @@ msgid "Destination Changed"
 msgstr ""
 
 #. module: woow_ai_task
-#: model:ir.model,name:woow_ai_task.model_discuss_channel
-msgid "Discussion Channel"
-msgstr ""
-
-#. module: woow_ai_task
 #: model:ir.model.fields,field_description:woow_ai_task.field_woow_project_ai_assistant__display_name
 #: model:ir.model.fields,field_description:woow_ai_task.field_woow_project_ai_call_log__display_name
 #: model:ir.model.fields,field_description:woow_ai_task.field_woow_project_ai_connection__display_name
@@ -873,16 +832,6 @@ msgstr ""
 #. module: woow_ai_task
 #: model:ir.model.constraint,message:woow_ai_task.constraint_woow_project_ai_consult_profile_model_uniq
 msgid "Each kind of record has one AI consultant setting."
-msgstr ""
-
-#. module: woow_ai_task
-#: model:ir.model,name:woow_ai_task.model_mail_thread
-msgid "Email Thread"
-msgstr ""
-
-#. module: woow_ai_task
-#: model:ir.model,name:woow_ai_task.model_mail_compose_message
-msgid "Email composition wizard"
 msgstr ""
 
 #. module: woow_ai_task
@@ -1393,18 +1342,8 @@ msgid "Log Request Content"
 msgstr ""
 
 #. module: woow_ai_task
-#: model:ir.model,name:woow_ai_task.model_mail_thread_main_attachment
-msgid "Mail Main Attachment management"
-msgstr ""
-
-#. module: woow_ai_task
 #: model:ir.model.fields,field_description:woow_ai_task.field_woow_project_ai_connection__max_download_mb
 msgid "Max File Size (MB)"
-msgstr ""
-
-#. module: woow_ai_task
-#: model:ir.model,name:woow_ai_task.model_mail_message
-msgid "Message"
 msgstr ""
 
 #. module: woow_ai_task
@@ -1696,11 +1635,6 @@ msgid "Optional: posted once when the customer chat of a task is opened"
 msgstr ""
 
 #. module: woow_ai_task
-#: model:ir.model,name:woow_ai_task.model_mail_mail
-msgid "Outgoing Mails"
-msgstr ""
-
-#. module: woow_ai_task
 #: model_terms:ir.ui.view,arch_db:woow_ai_task.view_woow_project_ai_assistant_form
 msgid ""
 "POST /woow_project_ai/v1/push with \"Authorization: Bearer &lt;push key&gt;\" lets a\n"
@@ -1742,6 +1676,7 @@ msgstr ""
 
 #. module: woow_ai_task
 #: model:ir.ui.menu,name:woow_ai_task.menu_woow_project_ai_root
+#: model:ir.module.module,shortdesc:base.module_woow_ai_task
 msgid "Project AI"
 msgstr ""
 
@@ -1889,11 +1824,6 @@ msgstr ""
 #. module: woow_ai_task
 #: model:ir.model.fields,field_description:woow_ai_task.field_woow_project_ai_assistant__push_key_hash
 msgid "Push Key Hash"
-msgstr ""
-
-#. module: woow_ai_task
-#: model:ir.model,name:woow_ai_task.model_rating_rating
-msgid "Rating"
 msgstr ""
 
 #. module: woow_ai_task
@@ -2295,11 +2225,6 @@ msgid "Status"
 msgstr ""
 
 #. module: woow_ai_task
-#: model:ir.model,name:woow_ai_task.model_mail_link_preview
-msgid "Store link preview data"
-msgstr ""
-
-#. module: woow_ai_task
 #: model:ir.model.fields,field_description:woow_ai_task.field_woow_project_ai_connection__openai_stream
 msgid "Stream Replies"
 msgstr ""
@@ -2315,11 +2240,6 @@ msgstr ""
 #: model:ir.model.fields,field_description:woow_ai_task.field_woow_project_ai_usage_month__surface_tab
 #: model_terms:ir.ui.view,arch_db:woow_ai_task.view_woow_project_ai_usage_month_search
 msgid "Tab"
-msgstr ""
-
-#. module: woow_ai_task
-#: model:ir.model,name:woow_ai_task.model_project_task
-msgid "Task"
 msgstr ""
 
 #. module: woow_ai_task
@@ -2862,11 +2782,6 @@ msgid "Used In"
 msgstr ""
 
 #. module: woow_ai_task
-#: model:ir.model,name:woow_ai_task.model_res_users
-msgid "User"
-msgstr ""
-
-#. module: woow_ai_task
 #. odoo-python
 #: code:addons/woow_ai_task/models/ai_assistant.py:0
 msgid ""
@@ -3140,4 +3055,103 @@ msgstr ""
 #. odoo-python
 #: code:addons/woow_ai_task/models/consult_profile.py:0
 msgid "… and 1 more person."
+msgstr ""
+
+#. module: woow_ai_task
+#: model:ir.module.module,summary:base.module_woow_ai_task
+msgid ""
+"Two AI conversations on every task (internal, customer on the portal), answered by n8n or LiteLLM"
+msgstr ""
+
+#. module: woow_ai_task
+#: model:ir.module.module,description:base.module_woow_ai_task
+msgid ""
+"\n"
+"Project AI\n"
+"==========\n"
+"\n"
+"Each task gets up to two private AI conversations, one per AI assistant its\n"
+"project chose (the customer one in a project shared with portal users).\n"
+"Standalone: the module carries its own runtime core and depends on standard\n"
+"Odoo modules only; it installs next to the Discuss AI modules\n"
+"(woow_ai_contact) without sharing anything with them.\n"
+"\n"
+"* AI connections (system administrators): an n8n webhook (signed requests)\n"
+"  or a LiteLLM server (OpenAI compatible chat completions, chat-only);\n"
+"  write-only key, model, timeouts, retries, streaming, documents, files in\n"
+"  replies, content logging, readiness check, Test Connection. \"Safe for\n"
+"  Customers\": always for LiteLLM, for n8n only once an administrator ticked\n"
+"  it (cleared when the workflow URL changes)\n"
+"* AI assistants (system administrators): name, avatar, bot partner, system\n"
+"  prompt, error message, history length, push key; the description is shown\n"
+"  to project managers on the project's \"AI Assistants\" page\n"
+"* Projects (project managers): an internal and a customer AI assistant, the\n"
+"  project text of each tab, the customer welcome message, the pause after a\n"
+"  colleague writes; readiness and this month's replies per tab\n"
+"* \"Internal AI chat\" (colleagues with Project rights who can read the task\n"
+"  and its project) and \"Customer AI chat\" (portal users who can read the\n"
+"  task, also on the portal task page; colleagues join muted). Membership follows the task\n"
+"  access: only this module adds members, synced on every access-relevant\n"
+"  change and by an hourly sweep that resumes where it stopped; a post by\n"
+"  someone who lost the access is refused at once, and every message (a\n"
+"  person's, an AI reply, a push) first removes the members who lost the\n"
+"  access. Until then they read nothing (a global rule), and no poll of\n"
+"  their open pages carries the chat any more, the message that removed them\n"
+"  included. System administrators who can read the task read its chats too,\n"
+"  without being members. A tab's chat is found through the chat's own link\n"
+"  only\n"
+"* Every message is answered (no @AI): a burst of one person gets one answer,\n"
+"  two people asking at once each get theirs. A colleague's message in the\n"
+"  customer chat pauses the AI (and unmutes that colleague); an n8n handoff\n"
+"  pauses it, and every customer message the AI cannot answer (blocked, failed,\n"
+"  waited too long) is flagged: one To-Do for the first assignee (else the\n"
+"  project manager), reused while open. The customer chat never gets the\n"
+"  internal brief, and takes no log note (its customers read everything in it)\n"
+"* The AI gets the assistant's prompt, the project text of its tab (the\n"
+"  internal one while every person of the chat can read the project, as the\n"
+"  internal chat requires) and a short task summary read with the asker's own access rights\n"
+"  (customer tab: the portal-readable task fields only); never the chatter.\n"
+"  Every request carries the current time (the company's time zone, else\n"
+"  the asker's, else UTC); a speaker label a model copies to the start of\n"
+"  its answer is removed before it is posted; a LiteLLM turn whose file the\n"
+"  model cannot read is sent again with the file as a link, and the chat\n"
+"  remembers that file (contract v1.3)\n"
+"* Durable reply queue in the cron process, typing indicator, files both ways\n"
+"  (45 s and 100 MB per answer), Markdown replies, push API (n8n \"skip, then\n"
+"  push\"), call logs and a permanent monthly usage per project and tab (a\n"
+"  reference for invoicing by hand, no billing)\n"
+"* AI form consultant (\"Ask the AI Consultant\", off by default): staff with Project\n"
+"  rights ask the internal AI of a consultation task about a record of another\n"
+"  module (a CRM lead with woow_ai_task_crm). The AI gets a capped summary of\n"
+"  the listed fields, read with the asker's own rights, framed as data; long\n"
+"  free texts (a lead's Notes) only while the setting sends them; e-mail\n"
+"  addresses, phone numbers and IP addresses in the free text sent are\n"
+"  masked by patterns (not a guarantee). The records sent are recorded per\n"
+"  chat, and from then on only\n"
+"  people who can read every one of them (and the task's current consulted\n"
+"  records) use that chat. \"AI Consultant Settings\" (system administrators):\n"
+"  one per kind of record, its consultation project and role prompt, the\n"
+"  confirmation that the AI behind it has no tools reading company data\n"
+"  (where the data goes is pinned: when it changes, the consultant pauses\n"
+"  until a system administrator confirms again), a preview of how many chats\n"
+"  each person would leave before enabling. The AI only reads. Consultation\n"
+"  tasks are named after the record and Project Administrators read every\n"
+"  task: while Default Access Rights (Settings > Users) is on, which is Odoo's\n"
+"  default, Odoo's default user template makes new employees Project\n"
+"  Administrators (the setting counts them)\n"
+"* Settings under Project > Configuration > Project AI. With\n"
+"  woow_odoo_portal_discuss, the bridge woow_ai_task_portal_discuss (and\n"
+"  woow_ai_task_portal_notification with the portal notification centre) is\n"
+"  installed automatically: task chats stay out of /my/discussions and its\n"
+"  counts, and the centre counts their unread messages apart (a link to the\n"
+"  task); with snailmail, woow_ai_task_snailmail keeps their files out of\n"
+"  letters; with woow_document_management, woow_ai_task_document_management\n"
+"  keeps them out of its filing rules; with the PaaS platform\n"
+"  (woow_paas_platform), woow_ai_task_paas puts the customer AI chat on the\n"
+"  /woow task page and switches the platform's old task AI off. Keep the\n"
+"  modules together on the addons path and in every image: the six where the\n"
+"  PaaS platform is installed, the other five elsewhere; a module of this\n"
+"  repository installed later, such as the CRM template, too (README.md)\n"
+"\n"
+"See README.md and docs/PROTOCOL.md in the repository.\n"
 msgstr ""

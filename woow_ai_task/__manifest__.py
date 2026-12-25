@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Project AI',
-    'version': '18.0.1.3.0',
+    'version': '18.0.1.3.1',
     'category': 'Services/Project',
     'summary': 'Two AI conversations on every task (internal, customer on the portal), answered by n8n or LiteLLM',
     'description': """
@@ -58,7 +58,7 @@ Odoo modules only; it installs next to the Discuss AI modules
   (45 s and 100 MB per answer), Markdown replies, push API (n8n "skip, then
   push"), call logs and a permanent monthly usage per project and tab (a
   reference for invoicing by hand, no billing)
-* AI form consultant (「詢問 AI 顧問」, off by default): staff with Project
+* AI form consultant ("Ask the AI Consultant", off by default): staff with Project
   rights ask the internal AI of a consultation task about a record of another
   module (a CRM lead with woow_ai_task_crm). The AI gets a capped summary of
   the listed fields, read with the asker's own rights, framed as data; long

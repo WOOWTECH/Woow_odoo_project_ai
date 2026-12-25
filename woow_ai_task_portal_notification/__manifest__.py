@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Project AI - Portal Notification Centre',
-    'version': '18.0.1.0.0',
+    'version': '18.0.1.0.1',
     'category': 'Services/Project',
     'summary': 'The portal notification centre counts the task AI chats apart, with a link to the task',
     'description': """
