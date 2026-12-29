@@ -13,6 +13,8 @@ Project app opening a project form never reads an AI assistant).
 from odoo import api, fields, models
 from odoo.exceptions import ValidationError
 
+from ..tools.bot_api import BACKEND_BOT_API, bot_api_url_ok
+
 PROJECT_USER_GROUP = 'project.group_project_user'
 
 TAB_INTERNAL = 'internal'
@@ -127,6 +129,14 @@ class ProjectProject(models.Model):
                     raise ValidationError(self.env._(
                         'The AI assistant "%(name)s" is archived. A system administrator must restore it, or '
                         'choose another AI assistant.', name=name))
+                if tab == TAB_CUSTOMER and not assistant.connection_id.customer_safe \
+                        and assistant.connection_id.backend_type == BACKEND_BOT_API:
+                    raise ValidationError(self.env._(
+                        'The AI connection of "%(name)s" is not safe for customers. A system administrator must '
+                        'check that woowtechbot / MausBot bot and tick "Safe for Customers" on its AI connection '
+                        '(Project > Configuration > Project AI > AI Connections) only if "Acts as me" is off for the '
+                        'key and the bot\'s instructions and memory hold nothing a customer may not read; or choose '
+                        'another AI assistant for the customer tab.', name=name))
                 if tab == TAB_CUSTOMER and not assistant.connection_id.customer_safe:
                     raise ValidationError(self.env._(
                         'The AI connection of "%(name)s" is not safe for customers. A system administrator must '
@@ -159,6 +169,15 @@ class ProjectProject(models.Model):
         self.ensure_one()
         return self.sudo()['woow_project_ai_%s_assistant_id' % tab]
 
+    def _woow_project_ai_consult_unsupported(self, tab):
+        """Whether the AI of `tab` cannot get consulted records (the AI form
+        consultant): its connection is a woowtechbot / MausBot bot. The
+        consultant sends each question the records as they are now, read with
+        the asker's rights, and the consultant role as a trusted instruction.
+        A Bot API thread gets its context once, at its start, keeps it, and
+        reads every text as data (contract 3.15), so neither would hold."""
+        return bool(self) and self._woow_project_ai_tab_assistant(tab).connection_id.backend_type == BACKEND_BOT_API
+
     def _woow_project_ai_tab_problems(self, tab, assistant=None):
         """Why the AI of `tab` cannot answer now (codes; [] = it answers): the
         assistant is archived, its AI connection is not ready
@@ -181,7 +200,9 @@ class ProjectProject(models.Model):
             else:
                 if not (connection.endpoint_url or '').strip():
                     details.append('connection_no_url')
-                if connection.backend_type == 'openai' and not connection.api_key_set:
+                elif connection.backend_type == BACKEND_BOT_API and not bot_api_url_ok(connection.endpoint_url):
+                    details.append('connection_not_bot_api')
+                if connection.backend_type in ('openai', BACKEND_BOT_API) and not connection.api_key_set:
                     details.append('connection_no_key')
                 if connection.backend_type == 'openai' and not (connection.model or '').strip():
                     details.append('connection_no_model')
@@ -200,6 +221,7 @@ class ProjectProject(models.Model):
             'assistant_archived': _('The AI assistant is archived.'),
             'connection_archived': _('Its AI connection is archived.'),
             'connection_no_url': _('Its AI connection has no endpoint URL.'),
+            'connection_not_bot_api': _('The endpoint URL of its AI connection is not a Bot API address.'),
             'connection_no_key': _('Its AI connection has no API key.'),
             'connection_no_model': _('Its AI connection has no LiteLLM model name.'),
             'connection_not_ready': _('Its AI connection is not ready.'),
@@ -276,7 +298,9 @@ class ProjectProject(models.Model):
         if {'privacy_visibility', 'company_id', 'woow_project_ai_internal_assistant_id',
                 'woow_project_ai_customer_assistant_id'} & set(vals):
             # who may read the tasks, or which bot answers a tab, changed
-            self.env['discuss.channel']._woow_project_ai_sync_projects(self)
+            # (another bot of a tab does not change who reads what: the threads of the other tab's bot stay)
+            self.env['discuss.channel']._woow_project_ai_sync_projects(
+                self, access=bool({'privacy_visibility', 'company_id'} & set(vals)))
         elif {'active', 'user_id'} & set(vals):
             self.env['discuss.channel']._woow_project_ai_forget_readable()
         return res

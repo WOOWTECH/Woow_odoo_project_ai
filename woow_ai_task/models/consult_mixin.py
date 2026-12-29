@@ -610,6 +610,8 @@ class WoowProjectAiConsultMixin(models.AbstractModel):
         reasons = project._woow_project_ai_tab_blocked_reasons(TAB_INTERNAL)
         if reasons:
             raise UserError('\n'.join(reasons))
+        if project._woow_project_ai_consult_unsupported(TAB_INTERNAL):
+            raise UserError(self.env[PROFILE]._woow_project_ai_consult_refused_text())
         if profile._woow_project_ai_consult_destination_changed():
             # the AI behind the project is not the one a system administrator confirmed: no task, no data
             raise UserError(_('Where the record data goes changed after a system administrator enabled the AI '

@@ -41,7 +41,7 @@ class WoowProjectAiCallLog(models.Model):
                                             help='What the call is counted for: the project of the task.')
     job_id = fields.Many2one('woow.project.ai.job', string='Job', ondelete='set null', readonly=True)
     backend_type = fields.Selection([('openai', 'LiteLLM (OpenAI compatible)'), ('n8n', 'n8n webhook'),
-                                     ('push', 'Push API')], string='Backend', readonly=True)
+                                     ('bot_api', 'woowtechbot / MausBot (Bot API)'), ('push', 'Push API')], string='Backend', readonly=True)
     status = fields.Selection([
         ('ok', 'OK'),
         ('http_error', 'HTTP Error'),

@@ -142,6 +142,9 @@ SWEEP_NEXT_PASS_SECONDS = 60
 # (db, user) whose task rules could not be evaluated, logged once per process
 _rule_errors_logged = set()
 TASK_STATE_FIELDS = {'woow_project_ai_paused_until', 'woow_project_ai_notice_sent'}
+# the Bot API thread of a chat (contract 3.15): thread, key, message, reply
+BOT_THREAD_FIELDS = ('woow_project_ai_bot_thread', 'woow_project_ai_bot_thread_key',
+                     'woow_project_ai_bot_thread_message_id', 'woow_project_ai_bot_thread_reply_ids')
 MEMBERSHIP_FIELDS = {'channel_member_ids', 'channel_partner_ids', 'channel_type', 'group_public_id', 'group_ids'}
 
 # History labels of the customer chat (user turns): the kind of account comes
@@ -255,6 +258,24 @@ class DiscussChannel(models.Model):
         help='Internal chat: the projects whose internal text the AI got for an answer here. The chat stays '
              'with people who can read every one of them (a task moved to another project keeps its earlier '
              'answers away from readers of the new project only).')
+    # The Bot API thread of the conversation (contract 3.15; woowtechbot / MausBot connections). Written by this
+    # module only (sudo): whoever could set a thread id here would continue another conversation's thread. A
+    # system administrator may empty them (write()).
+    woow_project_ai_bot_thread = fields.Char(
+        string='Bot API Thread', readonly=True, copy=False, groups='base.group_system',
+        help='The thread in which the bot of a woowtechbot / MausBot connection keeps this conversation.')
+    woow_project_ai_bot_thread_key = fields.Char(
+        string='Bot API Thread Belongs To', readonly=True, copy=False, groups='base.group_system',
+        help='The AI connection and bot address the thread belongs to: with another connection or address the '
+             'next message starts a new thread.')
+    woow_project_ai_bot_thread_message_id = fields.Integer(
+        string='Bot API Thread: Answered Up To', readonly=True, copy=False, groups='base.group_system',
+        help='Every message of this conversation up to this id was given to the bot in a turn whose answer was '
+             'posted. Newer messages are sent to the bot as earlier messages.')
+    woow_project_ai_bot_thread_reply_ids = fields.Char(
+        string='Bot API Thread: Answers Posted', readonly=True, copy=False, groups='base.group_system',
+        help='Ids of the messages the answers of the bot were posted as (newer than the id above), separated by '
+             'commas: they are never sent back to the bot.')
 
     _sql_constraints = [
         ('woow_project_ai_tab_uniq', 'unique(woow_project_ai_task_id, woow_project_ai_tab)',
@@ -751,6 +772,9 @@ class DiscussChannel(models.Model):
         vals_list = list(vals_list)  # any iterable (a one-shot generator too): read again below
         if not is_sync(self.env) and any(TASK_LINK_FIELDS & set(vals) for vals in vals_list):
             raise AccessError(self.env._('Task AI conversations are created by their task only.'))
+        if not self.env.su:
+            # create() does not check the groups of a field: a Bot API thread is never taken from a caller
+            vals_list = [{**vals, **dict.fromkeys(BOT_THREAD_FIELDS, False)} for vals in vals_list]
         channels = super().create(vals_list)
         if is_sync(self.env) or not self._woow_project_ai_plain_channels(vals_list):
             if channels._woow_project_ai_check_stored_channels(not is_sync(self.env)):
@@ -803,7 +827,11 @@ class DiscussChannel(models.Model):
             state = bool(TASK_STATE_FIELDS & keys) and not self.env.su
             # members (not superuser): only what Odoo lets them change in a group chat themselves;
             # not the archiving, the uploads, the avatar...: the task manages its chats
-            other = not self.env.su and bool(keys - MEMBER_WRITABLE_FIELDS - MEMBERSHIP_FIELDS - TASK_STATE_FIELDS)
+            allowed = MEMBER_WRITABLE_FIELDS | MEMBERSHIP_FIELDS | TASK_STATE_FIELDS
+            if not self.env.su and not any(vals.get(name) for name in BOT_THREAD_FIELDS) \
+                    and self.env.user.has_group('base.group_system'):
+                allowed = allowed | set(BOT_THREAD_FIELDS)  # an administrator may empty the Bot API thread, never set one
+            other = not self.env.su and bool(keys - allowed)
             chats = self.sudo().filtered('woow_project_ai_task_id')
             if chats and not self.env.su and keys & MEMBER_WRITABLE_FIELDS \
                     and chats.filtered(lambda chat: not chat.woow_project_ai_task_id.active):
@@ -1137,6 +1165,8 @@ class DiscussChannel(models.Model):
             self.env.cr.execute("UPDATE discuss_channel SET write_date = write_date WHERE id = %s", [channel.id])
             member = with_sync(channel)._add_members(users=user, post_joined_message=False)
             self._woow_project_ai_forget_readable()  # a new member: the readable chats change
+            if user in channel._woow_project_ai_bot_thread_people():
+                channel._woow_project_ai_bot_thread_forget()  # its context was made for the people before them
         if channel.woow_project_ai_tab == TAB_CUSTOMER and user._is_internal():
             # Odoo's "until I turn it back on" (discuss/settings/mute) is datetime.max; told to the open
             # clients only (Odoo's _notify_mute would also leave a 9999-12-31 unmute cron trigger per join)
@@ -1198,7 +1228,9 @@ class DiscussChannel(models.Model):
     @api.model
     def _woow_project_ai_sync_tasks(self, tasks):
         self._woow_project_ai_forget_readable()
-        self._woow_project_ai_chats_of(tasks)._woow_project_ai_sync()
+        chats = self._woow_project_ai_chats_of(tasks)
+        chats._woow_project_ai_sync()
+        chats._woow_project_ai_bot_thread_forget()
 
     @api.model
     def _woow_project_ai_consulted_chats(self, records):
@@ -1235,12 +1267,16 @@ class DiscussChannel(models.Model):
             chats._woow_project_ai_sync()
 
     @api.model
-    def _woow_project_ai_sync_projects(self, projects):
+    def _woow_project_ai_sync_projects(self, projects, access=True):
+        """The chats of these projects' tasks; `access`: who may read them may have changed."""
         self._woow_project_ai_forget_readable()
         if not projects:
             return
-        self.sudo().with_context(active_test=False).search(
-            [('woow_project_ai_task_id.project_id', 'in', projects.ids)])._woow_project_ai_sync()
+        chats = self.sudo().with_context(active_test=False).search(
+            [('woow_project_ai_task_id.project_id', 'in', projects.ids)])
+        chats._woow_project_ai_sync()
+        if access:
+            chats._woow_project_ai_bot_thread_forget()
 
     @api.model
     def _woow_project_ai_sync_partners(self, partners):
@@ -1251,7 +1287,9 @@ class DiscussChannel(models.Model):
             return
         members = self.env['discuss.channel.member'].sudo().search([
             ('partner_id', 'in', partners.ids), ('channel_id.woow_project_ai_task_id', '!=', False)])
-        members.channel_id._woow_project_ai_sync()
+        chats = members.channel_id
+        chats._woow_project_ai_sync()
+        chats._woow_project_ai_bot_thread_forget()
 
     @api.model
     def _woow_project_ai_sweep_cursor(self):
@@ -1537,6 +1575,13 @@ class DiscussChannel(models.Model):
                 found[model].append(res_id)
         return found
 
+    def _woow_project_ai_has_consulted(self):
+        """Whether this chat consulted a record (its ledger has rows), also
+        when the consultant is off now: its answers may hold record data."""
+        self.ensure_one()
+        return bool(self.env.execute_query(SQL("SELECT 1 FROM woow_project_ai_consult_sent WHERE channel_id = %s "
+                                               "LIMIT 1", self.id)))
+
     @api.model
     def _woow_project_ai_site_hosts(self):
         """The hosts of this site: web.base.url and the website domains (Odoo
@@ -1591,6 +1636,118 @@ class DiscussChannel(models.Model):
         if self.sudo().woow_project_ai_tab != TAB_CUSTOMER:
             return False
         return bool(result.get('handoff'))
+
+    # --- The Bot API thread of the conversation (contract 3.15) ---
+
+    @staticmethod
+    def _woow_project_ai_bot_reply_ids(value):
+        """The ids of ``woow_project_ai_bot_thread_reply_ids`` (a text of ids
+        separated by commas), as a set."""
+        return {int(part) for part in (value or '').split(',') if part.strip().isdigit()}
+
+    def _woow_project_ai_bot_thread_state(self, key):
+        """The stored Bot API thread, when it belongs to ``key``
+        (bot_thread_key of the assistant's connection): ``{'thread',
+        'message', 'replies'}``; otherwise None (the turn starts a new
+        thread)."""
+        self.ensure_one()
+        channel = self.sudo()
+        if not channel.woow_project_ai_bot_thread or channel.woow_project_ai_bot_thread_key != key:
+            return None
+        return {'thread': channel.woow_project_ai_bot_thread,
+                'message': channel.woow_project_ai_bot_thread_message_id or 0,
+                'replies': self._woow_project_ai_bot_reply_ids(channel.woow_project_ai_bot_thread_reply_ids)}
+
+    def _woow_project_ai_bot_thread_forget(self):
+        """Empty the thread of these chats: who reads them, or what those
+        people may read, changed. A bot is given the context of a thread once
+        and keeps it, so the next turn starts a new thread, whose context
+        everybody in the chat may read now."""
+        chats = self.sudo().filtered('woow_project_ai_bot_thread')
+        if chats:
+            with_sync(chats).write(dict.fromkeys(BOT_THREAD_FIELDS, False))
+
+    def _woow_project_ai_bot_thread_people(self):
+        """The users whose access decides the context of a Bot API thread:
+        the people of the chat. The customer chat: its customers only (the
+        context holds nothing but what customers may read; an employee who
+        opens the tab changes nothing)."""
+        self.ensure_one()
+        users = self._woow_project_ai_member_users()
+        internal = self.sudo().woow_project_ai_tab == TAB_INTERNAL
+        return users.filtered(lambda user: user._is_internal() == internal)
+
+    def _woow_project_ai_bot_thread_readers(self):
+        """(ids of _woow_project_ai_bot_thread_people, id of the task's project):
+        who and what the context of a thread that starts now is made for."""
+        self.ensure_one()
+        channel = self.sudo()
+        return frozenset(channel._woow_project_ai_bot_thread_people().ids), channel.woow_project_ai_task_id.project_id.id
+
+    def _woow_project_ai_bot_thread_refresh(self):
+        """Read again what another transaction may have changed during the call."""
+        channel = self.sudo()
+        channel.invalidate_recordset([*BOT_THREAD_FIELDS, 'channel_member_ids'])
+        channel.woow_project_ai_task_id.invalidate_recordset(['project_id'])
+
+    def _woow_project_ai_bot_thread_store(self, bot):
+        """Write what an exchange with the bot changed (tools/bot_api.py,
+        ``bot['state']``), whatever its outcome. The bot accepted the message:
+        the thread and its key. In a thread the chat did not have before,
+        *message* becomes 0 and *replies* is emptied; in the thread it had,
+        they stay as they are: only a posted answer moves *message*
+        (_woow_project_ai_bot_thread_posted). So a question stays "to be
+        given" until an answer that had it is posted: after a newer message, a
+        colleague who took over or a timeout while the bot works, the next
+        turn sends it again as an earlier message. The stored thread is no
+        longer usable: the four values are emptied. Nothing otherwise.
+
+        While the bot worked somebody may have joined, or the task moved: the
+        thread has a context that was not made for them and is not kept; nor
+        is one that was emptied meanwhile stored again. Never raises: losing
+        the thread costs a later turn some repeated text, not this answer."""
+        self.ensure_one()
+        state = bot['state']
+        try:
+            with self.env.cr.savepoint():
+                channel = with_sync(self.sudo())
+                channel._woow_project_ai_bot_thread_refresh()
+                if state.get('accepted') and state.get('thread'):
+                    people, project_id = channel._woow_project_ai_bot_thread_readers()
+                    if people - bot['readers'][0] or project_id != bot['readers'][1]:
+                        channel._woow_project_ai_bot_thread_forget()
+                        return
+                    if channel.woow_project_ai_bot_thread != bot['before']:
+                        return  # emptied while the bot worked
+                    known = channel._woow_project_ai_bot_thread_state(bot['key'])
+                    if not known or known['thread'] != state['thread']:
+                        channel.write(dict(zip(BOT_THREAD_FIELDS, (state['thread'], bot['key'], 0, False))))
+                elif state.get('forgotten'):
+                    channel.write(dict.fromkeys(BOT_THREAD_FIELDS, False))
+        except Exception as error:  # noqa: BLE001 - see above
+            log_unexpected(_logger, "Project AI task chat %s: could not store the Bot API thread", (self.id,), error)
+
+    def _woow_project_ai_bot_thread_posted(self, bot, messages):
+        """The answer of the conversation's Bot API thread was posted as
+        `messages`. *message* becomes the id of the answered message unless it
+        is already greater: the bot was given everything up to it. The posted
+        ids join *replies*, so the bot is never sent one of its own answers
+        back; ids not greater than *message* leave it. ``bot``: {'key',
+        'message_id'} (the backend call's result ``bot_thread``; None for
+        another backend). No `messages`: the turn ended in a handoff without a
+        text of the bot, which answers it too."""
+        self.ensure_one()
+        if not bot:
+            return
+        self._woow_project_ai_bot_thread_refresh()
+        known = self._woow_project_ai_bot_thread_state(bot['key'])
+        if known:
+            answered = max(known['message'], bot['message_id'] or 0)
+            replies = sorted(reply for reply in known['replies'].union(messages.ids) if reply > answered)
+            with_sync(self.sudo()).write({
+                'woow_project_ai_bot_thread_message_id': answered,
+                'woow_project_ai_bot_thread_reply_ids': ','.join(map(str, replies)) or False,
+            })
 
     # --- History ---
 
@@ -1695,6 +1852,14 @@ class DiscussChannel(models.Model):
             history.append(entry)
         return history
 
+    def _woow_project_ai_entry_labelled(self, entry):
+        """Whether the text of a history entry starts with the system's
+        speaker label: every person's turn of the customer chat, and one of
+        the internal chat whose author has a usable name."""
+        self.ensure_one()
+        return entry['role'] == 'user' and (self.sudo().woow_project_ai_tab == TAB_CUSTOMER
+                                            or bool(entry.get('woow_project_ai_labelled')))
+
     def _woow_project_ai_answer_labels(self, history=None, assistant=None):
         """Labels in answers (contract 3.14): the speaker labels of this chat a
         model may copy to the start of an answer or a pushed text, as
@@ -1743,10 +1908,18 @@ class DiscussChannel(models.Model):
         return frozenset(names)
 
     def _woow_project_ai_system_prompt(self, assistant, history):
-        """System prompt sent to the backend: the instructions first, then one
-        data section last (docs/PROTOCOL.md "system prompt").
+        """System prompt sent to the backend: the assistant's prompt, then the
+        surface text (docs/PROTOCOL.md "system prompt")."""
+        self.ensure_one()
+        parts = ((assistant.sudo().system_prompt or '').strip(), self._woow_project_ai_surface_text(history))
+        return '\n\n'.join(part for part in parts if part)
 
-        Instructions: the assistant's prompt; the project text of this tab
+    def _woow_project_ai_surface_text(self, history, for_thread=False):
+        """The system prompt without the assistant's own prompt (contract 3.7
+        "the surface text"; all of it a Bot API backend gets, 3.15): the
+        instructions first, then one data section last.
+
+        Instructions: the project text of this tab
         (the customer chat never gets the internal one); in the internal chat
         the role prompts of the consulted kinds of record (system
         administrators' settings); the notes about the speaker labels (customer
@@ -1759,12 +1932,16 @@ class DiscussChannel(models.Model):
         section holds them. Every consulted record that has a line here is recorded in
         the chat's ledger before the backend is called (the job commits it in
         ``before_call``): from then on the chat stays with people who can read
-        it."""
+        it.
+
+        ``for_thread``: the context of a Bot API thread, which the bot keeps
+        for the questions of everybody in the chat: in the customer chat too,
+        the task summary names only the related records all of them can read."""
         self.ensure_one()
         channel = self.sudo()
         task = channel.woow_project_ai_task_id
         tab = channel.woow_project_ai_tab
-        parts = [(assistant.sudo().system_prompt or '').strip()]
+        parts = []
         requester = channel._woow_project_ai_requester_user(history)
         brief = (task.project_id['woow_project_ai_%s_brief' % tab] or '').strip() if task.project_id else ''
         # the internal text is a project's: only while the asker and every colleague of the chat can read the
@@ -1784,7 +1961,9 @@ class DiscussChannel(models.Model):
             if tab == TAB_INTERNAL:
                 # every member reads the answer: related records only if all of them can read them
                 audience = members.filtered(lambda member: member._is_internal()) - requester
-            blocks.append(task._woow_project_ai_context_block(requester, tab, audience))
+            # (a bot keeps the context for the questions of the others too: the customer chat's as well)
+            blocks.append(task._woow_project_ai_context_block(
+                requester, tab, channel._woow_project_ai_bot_thread_people() - requester if for_thread else audience))
             # the consulted records: in the customer chat every other person of the chat reads the answer too
             consult_audience = audience if tab == TAB_INTERNAL else members - requester
             consult_block, sent, consulted = task._woow_project_ai_consult_block(requester, tab, consult_audience,

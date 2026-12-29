@@ -68,6 +68,13 @@
                                 </group>
                             </group>
                             <group string="System Prompt">
+                                <field name="prompt_not_sent" invisible="1"/>
+                                <div colspan="2" class="alert alert-info mb-2" role="status"
+                                     invisible="not prompt_not_sent">
+                                    The AI connection of this AI assistant is a woowtechbot / MausBot bot: the system
+                                    prompt is not sent. Write the role and the rules of the answers in the bot's own
+                                    instructions.
+                                </div>
                                 <field name="system_prompt" nolabel="1" colspan="2"
                                        placeholder="Optional. Leave empty to let the backend decide the role."/>
                             </group>
@@ -145,7 +152,8 @@
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">Create an AI assistant</p>
             <p>Project managers choose AI assistants for the internal and the customer AI chats of their projects'
-                tasks; each one uses an AI connection: a LiteLLM server or an n8n webhook.</p>
+                tasks; each one uses an AI connection: a LiteLLM server, an n8n webhook or a woowtechbot / MausBot
+                bot.</p>
         </field>
     </record>
 

@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 18.0-20250807\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-28 05:02+0000\n"
-"PO-Revision-Date: 2026-11-28 05:02+0000\n"
+"POT-Creation-Date: 2026-12-29 01:22+0000\n"
+"PO-Revision-Date: 2026-12-29 01:22+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -410,8 +410,8 @@ msgstr ""
 #. module: woow_ai_task
 #: model_terms:ir.actions.act_window,help:woow_ai_task.action_woow_project_ai_connection
 msgid ""
-"An AI connection says where the brain of the project AI assistants is: a LiteLLM server or an n8n\n"
-"                webhook, with its key and call settings."
+"An AI connection says where the brain of the project AI assistants is: a LiteLLM server, an n8n\n"
+"                webhook or a woowtechbot / MausBot bot, with its key and call settings."
 msgstr ""
 
 #. module: woow_ai_task
@@ -492,6 +492,26 @@ msgstr ""
 #: model:ir.model.fields.selection,name:woow_ai_task.selection__woow_project_ai_connection__readiness__blocked
 #: model_terms:ir.ui.view,arch_db:woow_ai_task.view_woow_project_ai_connection_search
 msgid "Blocked"
+msgstr ""
+
+#. module: woow_ai_task
+#: model:ir.model.fields,field_description:woow_ai_task.field_discuss_channel__woow_project_ai_bot_thread
+msgid "Bot API Thread"
+msgstr ""
+
+#. module: woow_ai_task
+#: model:ir.model.fields,field_description:woow_ai_task.field_discuss_channel__woow_project_ai_bot_thread_key
+msgid "Bot API Thread Belongs To"
+msgstr ""
+
+#. module: woow_ai_task
+#: model:ir.model.fields,field_description:woow_ai_task.field_discuss_channel__woow_project_ai_bot_thread_message_id
+msgid "Bot API Thread: Answered Up To"
+msgstr ""
+
+#. module: woow_ai_task
+#: model:ir.model.fields,field_description:woow_ai_task.field_discuss_channel__woow_project_ai_bot_thread_reply_ids
+msgid "Bot API Thread: Answers Posted"
 msgstr ""
 
 #. module: woow_ai_task
@@ -579,6 +599,12 @@ msgstr ""
 #. odoo-python
 #: code:addons/woow_ai_task/models/ai_connection.py:0
 msgid "Connection OK (HTTP %s)."
+msgstr ""
+
+#. module: woow_ai_task
+#. odoo-python
+#: code:addons/woow_ai_task/models/ai_connection.py:0
+msgid "Connection OK: the key is valid and the Bot API is on."
 msgstr ""
 
 #. module: woow_ai_task
@@ -881,6 +907,14 @@ msgid "Errors"
 msgstr ""
 
 #. module: woow_ai_task
+#: model:ir.model.fields,help:woow_ai_task.field_discuss_channel__woow_project_ai_bot_thread_message_id
+msgid ""
+"Every message of this conversation up to this id was given to the bot in a "
+"turn whose answer was posted. Newer messages are sent to the bot as earlier "
+"messages."
+msgstr ""
+
+#. module: woow_ai_task
 #: model:ir.model.fields.selection,name:woow_ai_task.selection__woow_project_ai_job__state__failed
 #: model_terms:ir.ui.view,arch_db:woow_ai_task.view_woow_project_ai_job_search
 msgid "Failed"
@@ -1049,6 +1083,13 @@ msgid ""
 msgstr ""
 
 #. module: woow_ai_task
+#: model:ir.model.fields,help:woow_ai_task.field_discuss_channel__woow_project_ai_bot_thread_reply_ids
+msgid ""
+"Ids of the messages the answers of the bot were posted as (newer than the id"
+" above), separated by commas: they are never sent back to the bot."
+msgstr ""
+
+#. module: woow_ai_task
 #. odoo-python
 #: code:addons/woow_ai_task/models/consult_profile.py:0
 msgid "If you enable it, nobody leaves a task AI chat."
@@ -1105,6 +1146,17 @@ msgstr ""
 #. module: woow_ai_task
 #: model:ir.model.fields,field_description:woow_ai_task.field_woow_project_ai_consult_preview__result
 msgid "Impact"
+msgstr ""
+
+#. module: woow_ai_task
+#: model_terms:ir.ui.view,arch_db:woow_ai_task.view_woow_project_ai_connection_form
+msgid ""
+"In woowtechbot / MausBot, open the bot's settings, turn the Bot API on and copy its\n"
+"                                address and its key (bak_…) here. One connection is one bot. The bot keeps each\n"
+"                                conversation in a thread of its own and answers from its own instructions, memory\n"
+"                                and model: the system prompt of an AI assistant is not sent, and the bot gets the\n"
+"                                names of files, never their content. The bot's server takes 10 messages a minute per\n"
+"                                key."
 msgstr ""
 
 #. module: woow_ai_task
@@ -1266,10 +1318,12 @@ msgstr ""
 #: model:ir.model.fields,help:woow_ai_task.field_woow_project_ai_connection__api_key
 msgid ""
 "LiteLLM (required): sent as \"Authorization: Bearer\" (a LiteLLM virtual "
-"key: limits and budgets are set there). n8n (optional): the signing secret "
-"of the X-Woow-Signature HMAC (never sent); without one requests are not "
-"signed, e.g. for a public n8n Chat Trigger. Leave empty to keep the current "
-"key; the saved key is never shown again. Changing the endpoint host or the "
+"key: limits and budgets are set there). woowtechbot / MausBot (required): "
+"the bak_… key of the bot's Bot API, sent the same way; never use a key "
+"marked \"Acts as me\" for customers. n8n (optional): the signing secret of "
+"the X-Woow-Signature HMAC (never sent); without one requests are not signed,"
+" e.g. for a public n8n Chat Trigger. Leave empty to keep the current key; "
+"the saved key is never shown again. Changing the endpoint host or the "
 "backend type removes the saved key, so it is never sent to another server: "
 "enter it again."
 msgstr ""
@@ -1325,14 +1379,19 @@ msgid ""
 "LiteLLM: Odoo sends the conversation to /v1/chat/completions and posts the "
 "answer; it never sends tools, so the connection is chat-only. n8n: Odoo "
 "sends the conversation to a webhook; what the workflow does (data lookups, "
-"tools, memory) is up to the workflow."
+"tools, memory) is up to the workflow. woowtechbot / MausBot: one bot of that"
+" server answers through its Bot API; the bot keeps the conversation, and its"
+" own instructions, memory and model decide the answer (the system prompt of "
+"the AI assistant is not sent)."
 msgstr ""
 
 #. module: woow_ai_task
 #: model:ir.model.fields,help:woow_ai_task.field_woow_project_ai_connection__endpoint_url
 msgid ""
 "LiteLLM: the base URL ending in /v1 (…/chat/completions is added). n8n: the "
-"full production webhook URL (a Chat Trigger: …/webhook/<id>/chat). Must be "
+"full production webhook URL (a Chat Trigger: …/webhook/<id>/chat). "
+"woowtechbot / MausBot: the Bot API address the bot's settings show "
+"(…/hooks/api/bots/<bot id>/messages); one connection is one bot. Must be "
 "https, except localhost and *.svc.cluster.local."
 msgstr ""
 
@@ -1517,6 +1576,18 @@ msgid ""
 msgstr ""
 
 #. module: woow_ai_task
+#: model_terms:ir.ui.view,arch_db:woow_ai_task.view_woow_project_ai_connection_form
+msgid ""
+"Only connections safe for customers answer the customer AI chats of the projects.\n"
+"                                Tick it only after checking, in the Bot API section of the bot's settings, that\n"
+"                                \"Acts as me\" is off for this key (a key that acts as the owner gives whoever writes\n"
+"                                to the bot its full tools), and that the bot's instructions and memory hold nothing a\n"
+"                                customer may not read. It is cleared when the endpoint URL or the backend type\n"
+"                                changes. The internal AI chats may use any ready connection. The AI consultant cannot\n"
+"                                use a woowtechbot / MausBot connection."
+msgstr ""
+
+#. module: woow_ai_task
 #. odoo-python
 #: code:addons/woow_ai_task/models/discuss_channel.py:0
 msgid ""
@@ -1607,9 +1678,15 @@ msgid "Optional. Leave empty to keep the current secret"
 msgstr ""
 
 #. module: woow_ai_task
-#: model:ir.model.fields,help:woow_ai_task.field_woow_project_ai_assistant__system_prompt
 #: model_terms:ir.ui.view,arch_db:woow_ai_task.view_woow_project_ai_assistant_form
 msgid "Optional. Leave empty to let the backend decide the role."
+msgstr ""
+
+#. module: woow_ai_task
+#: model:ir.model.fields,help:woow_ai_task.field_woow_project_ai_assistant__system_prompt
+msgid ""
+"Optional. Leave empty to let the backend decide the role. Not sent to a "
+"woowtechbot / MausBot connection: the bot answers from its own instructions."
 msgstr ""
 
 #. module: woow_ai_task
@@ -1772,7 +1849,8 @@ msgstr ""
 #: model_terms:ir.actions.act_window,help:woow_ai_task.action_woow_project_ai_assistant
 msgid ""
 "Project managers choose AI assistants for the internal and the customer AI chats of their projects'\n"
-"                tasks; each one uses an AI connection: a LiteLLM server or an n8n webhook."
+"                tasks; each one uses an AI connection: a LiteLLM server, an n8n webhook or a woowtechbot / MausBot\n"
+"                bot."
 msgstr ""
 
 #. module: woow_ai_task
@@ -2134,6 +2212,12 @@ msgstr ""
 #. module: woow_ai_task
 #. odoo-python
 #: code:addons/woow_ai_task/models/ai_connection.py:0
+msgid "Set the API key: the bak_… key of the bot's Bot API."
+msgstr ""
+
+#. module: woow_ai_task
+#. odoo-python
+#: code:addons/woow_ai_task/models/ai_connection.py:0
 msgid "Set the LiteLLM model name first."
 msgstr ""
 
@@ -2233,6 +2317,11 @@ msgstr ""
 #: model:ir.model.fields,field_description:woow_ai_task.field_woow_project_ai_assistant__system_prompt
 #: model_terms:ir.ui.view,arch_db:woow_ai_task.view_woow_project_ai_assistant_form
 msgid "System Prompt"
+msgstr ""
+
+#. module: woow_ai_task
+#: model:ir.model.fields,field_description:woow_ai_task.field_woow_project_ai_assistant__prompt_not_sent
+msgid "System Prompt Not Sent"
 msgstr ""
 
 #. module: woow_ai_task
@@ -2336,6 +2425,20 @@ msgid "The AI chat could not be opened."
 msgstr ""
 
 #. module: woow_ai_task
+#: model:ir.model.fields,help:woow_ai_task.field_discuss_channel__woow_project_ai_bot_thread_key
+msgid ""
+"The AI connection and bot address the thread belongs to: with another "
+"connection or address the next message starts a new thread."
+msgstr ""
+
+#. module: woow_ai_task
+#: model:ir.model.fields,help:woow_ai_task.field_woow_project_ai_assistant__prompt_not_sent
+msgid ""
+"The AI connection is a woowtechbot / MausBot bot (Bot API): the system "
+"prompt is not sent."
+msgstr ""
+
+#. module: woow_ai_task
 #. odoo-python
 #: code:addons/woow_ai_task/models/project_project.py:0
 msgid ""
@@ -2344,6 +2447,48 @@ msgid ""
 "on its AI connection (Project > Configuration > Project AI > AI Connections)"
 " only if it looks up no company data, calls no tools and keeps no memory; or"
 " choose another AI assistant for the customer tab."
+msgstr ""
+
+#. module: woow_ai_task
+#. odoo-python
+#: code:addons/woow_ai_task/models/project_project.py:0
+msgid ""
+"The AI connection of \"%(name)s\" is not safe for customers. A system "
+"administrator must check that woowtechbot / MausBot bot and tick \"Safe for "
+"Customers\" on its AI connection (Project > Configuration > Project AI > AI "
+"Connections) only if \"Acts as me\" is off for the key and the bot's "
+"instructions and memory hold nothing a customer may not read; or choose "
+"another AI assistant for the customer tab."
+msgstr ""
+
+#. module: woow_ai_task
+#: model_terms:ir.ui.view,arch_db:woow_ai_task.view_woow_project_ai_assistant_form
+msgid ""
+"The AI connection of this AI assistant is a woowtechbot / MausBot bot: the system\n"
+"                                    prompt is not sent. Write the role and the rules of the answers in the bot's own\n"
+"                                    instructions."
+msgstr ""
+
+#. module: woow_ai_task
+#. odoo-python
+#: code:addons/woow_ai_task/models/consult_profile.py:0
+msgid ""
+"The AI consultant cannot use a woowtechbot / MausBot (Bot API) connection: "
+"the bot would not get the current record with each question. A project "
+"manager or a system administrator must give the consultation project an "
+"internal AI assistant with a LiteLLM or n8n connection."
+msgstr ""
+
+#. module: woow_ai_task
+#. odoo-python
+#: code:addons/woow_ai_task/models/consult_profile.py:0
+msgid ""
+"The AI consultant cannot use this internal AI connection, a woowtechbot / "
+"MausBot bot (Bot API): the bot gets the context of a conversation only once,"
+" keeps it, and reads the consultant role as data, not as an instruction. No "
+"record data is sent and the \"Ask the AI Consultant\" buttons refuse. Choose"
+" an internal AI assistant with a LiteLLM or n8n connection for the "
+"consultation project."
 msgstr ""
 
 #. module: woow_ai_task
@@ -2365,6 +2510,14 @@ msgstr ""
 #. odoo-python
 #: code:addons/woow_ai_task/models/project_project.py:0
 msgid "The AI pause must be between 1 and 1440 minutes."
+msgstr ""
+
+#. module: woow_ai_task
+#. odoo-python
+#: code:addons/woow_ai_task/models/ai_connection.py:0
+msgid ""
+"The Bot API is off for this bot, or the AI the bot uses cannot take Bot API "
+"calls (HTTP %s). Check the Bot API section of the bot's settings."
 msgstr ""
 
 #. module: woow_ai_task
@@ -2410,9 +2563,24 @@ msgid ""
 msgstr ""
 
 #. module: woow_ai_task
+#: model_terms:ir.ui.view,arch_db:woow_ai_task.view_woow_project_ai_connection_form
+msgid ""
+"The bot gets the names of the files people send, never their content nor a link, and\n"
+"                                its replies are text only: links in them stay links."
+msgstr ""
+
+#. module: woow_ai_task
 #. odoo-python
 #: code:addons/woow_ai_task/models/ai_assistant.py:0
 msgid "The bot partner of an AI assistant cannot be a user."
+msgstr ""
+
+#. module: woow_ai_task
+#. odoo-python
+#: code:addons/woow_ai_task/models/ai_connection.py:0
+msgid ""
+"The bot's server refused the key (HTTP %s). Make a new key in the Bot API "
+"section of the bot's settings and enter it here."
 msgstr ""
 
 #. module: woow_ai_task
@@ -2466,8 +2634,19 @@ msgid ""
 "The customer AI chat of a project may use this connection. LiteLLM "
 "connections are chat-only (Odoo sends the conversation, never tools): always"
 " safe. n8n: tick it only after checking that the workflow looks up no "
-"company data, calls no tools and keeps no memory across conversations; it is"
-" cleared when the endpoint URL or the backend type changes."
+"company data, calls no tools and keeps no memory across conversations. "
+"woowtechbot / MausBot: tick it only after checking in the bot's settings "
+"that the key does not act as the bot's owner (\"Acts as me\" is off) and "
+"that the bot's instructions and memory hold nothing a customer may not read."
+" For both, it is cleared when the endpoint URL or the backend type changes."
+msgstr ""
+
+#. module: woow_ai_task
+#. odoo-python
+#: code:addons/woow_ai_task/models/consult_profile.py:0
+msgid ""
+"The customer AI connection of the consultation project is a woowtechbot / "
+"MausBot bot (Bot API): no record field goes to the customer tab."
 msgstr ""
 
 #. module: woow_ai_task
@@ -2505,8 +2684,22 @@ msgstr ""
 #. odoo-python
 #: code:addons/woow_ai_task/models/ai_connection.py:0
 msgid ""
+"The endpoint URL is not a Bot API address: copy it from the Bot API section "
+"of the bot's settings (it ends with /hooks/api/bots/<bot id>/messages)."
+msgstr ""
+
+#. module: woow_ai_task
+#. odoo-python
+#: code:addons/woow_ai_task/models/ai_connection.py:0
+msgid ""
 "The endpoint URL must use https (plain http is only allowed for localhost "
 "and *.svc.cluster.local), without a user name or a backslash."
+msgstr ""
+
+#. module: woow_ai_task
+#. odoo-python
+#: code:addons/woow_ai_task/models/project_project.py:0
+msgid "The endpoint URL of its AI connection is not a Bot API address."
 msgstr ""
 
 #. module: woow_ai_task
@@ -2637,6 +2830,13 @@ msgid ""
 msgstr ""
 
 #. module: woow_ai_task
+#: model:ir.model.fields,help:woow_ai_task.field_discuss_channel__woow_project_ai_bot_thread
+msgid ""
+"The thread in which the bot of a woowtechbot / MausBot connection keeps this"
+" conversation."
+msgstr ""
+
+#. module: woow_ai_task
 #. odoo-python
 #: code:addons/woow_ai_task/models/ai_connection.py:0
 msgid "The timeout must be between 5 and 3600 seconds."
@@ -2749,9 +2949,10 @@ msgstr ""
 #: model:ir.model.fields,help:woow_ai_task.field_woow_project_ai_connection__timeout_seconds
 msgid ""
 "Total time allowed for one answer, retries included (5-3600 seconds; 300 by "
-"default, 120 for a new n8n connection). n8n: an answer waits at most 300 "
-"seconds (a long workflow uses an in-cluster URL, or answers {\"skip\": true}"
-" and pushes the reply later)."
+"default, 120 for a new n8n or woowtechbot / MausBot connection). n8n: an "
+"answer waits at most 300 seconds (a long workflow uses an in-cluster URL, or"
+" answers {\"skip\": true} and pushes the reply later). woowtechbot / "
+"MausBot: at most 300 seconds too."
 msgstr ""
 
 #. module: woow_ai_task
@@ -3025,6 +3226,11 @@ msgstr ""
 
 #. module: woow_ai_task
 #: model_terms:ir.ui.view,arch_db:woow_ai_task.view_woow_project_ai_connection_form
+msgid "https://bot.example.com/hooks/api/bots/…/messages"
+msgstr ""
+
+#. module: woow_ai_task
+#: model_terms:ir.ui.view,arch_db:woow_ai_task.view_woow_project_ai_connection_form
 msgid "https://litellm.example.com/v1 or https://n8n.example.com/webhook/…"
 msgstr ""
 
@@ -3046,6 +3252,12 @@ msgid "this server"
 msgstr ""
 
 #. module: woow_ai_task
+#: model:ir.model.fields.selection,name:woow_ai_task.selection__woow_project_ai_call_log__backend_type__bot_api
+#: model:ir.model.fields.selection,name:woow_ai_task.selection__woow_project_ai_connection__backend_type__bot_api
+msgid "woowtechbot / MausBot (Bot API)"
+msgstr ""
+
+#. module: woow_ai_task
 #. odoo-python
 #: code:addons/woow_ai_task/models/consult_profile.py:0
 msgid "… and %(count)s more people."
@@ -3060,7 +3272,7 @@ msgstr ""
 #. module: woow_ai_task
 #: model:ir.module.module,summary:base.module_woow_ai_task
 msgid ""
-"Two AI conversations on every task (internal, customer on the portal), answered by n8n or LiteLLM"
+"Two AI conversations on every task (internal, customer on the portal), answered by n8n, LiteLLM or a woowtechbot / MausBot bot"
 msgstr ""
 
 #. module: woow_ai_task
@@ -3076,12 +3288,17 @@ msgid ""
 "Odoo modules only; it installs next to the Discuss AI modules\n"
 "(woow_ai_contact) without sharing anything with them.\n"
 "\n"
-"* AI connections (system administrators): an n8n webhook (signed requests)\n"
-"  or a LiteLLM server (OpenAI compatible chat completions, chat-only);\n"
+"* AI connections (system administrators): an n8n webhook (signed requests),\n"
+"  a LiteLLM server (OpenAI compatible chat completions, chat-only) or one bot\n"
+"  of a woowtechbot / MausBot server (Bot API);\n"
 "  write-only key, model, timeouts, retries, streaming, documents, files in\n"
 "  replies, content logging, readiness check, Test Connection. \"Safe for\n"
-"  Customers\": always for LiteLLM, for n8n only once an administrator ticked\n"
-"  it (cleared when the workflow URL changes)\n"
+"  Customers\": always for LiteLLM, for n8n and the Bot API only once an\n"
+"  administrator ticked it (cleared when the endpoint URL changes)\n"
+"* woowtechbot / MausBot (Bot API): the bot keeps each conversation in a\n"
+"  thread of its own, so Odoo sends only what the bot was not given yet; the\n"
+"  assistant's system prompt and the content of files are not sent, and the AI\n"
+"  form consultant cannot use such a connection (contract v1.5)\n"
 "* AI assistants (system administrators): name, avatar, bot partner, system\n"
 "  prompt, error message, history length, push key; the description is shown\n"
 "  to project managers on the project's \"AI Assistants\" page\n"

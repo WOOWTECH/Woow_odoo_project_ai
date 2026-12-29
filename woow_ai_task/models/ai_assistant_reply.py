@@ -24,6 +24,7 @@ from markupsafe import Markup
 from odoo import models
 
 from ..tools import media
+from ..tools.bot_api import BACKEND_BOT_API
 from ..tools.logs import log_unexpected
 from ..tools.markdown import markdown_to_html
 from .ai_assistant_backend import strip_think
@@ -57,13 +58,20 @@ class WoowProjectAiAssistantReply(models.Model):
     _inherit = 'woow.project.ai.assistant'
 
     def _max_download_bytes(self):
-        """Size limit of a file in a reply (the AI connection's *Max File Size*)."""
+        """Size limit of a file in a reply (the AI connection's *Max File
+        Size*; a Bot API connection does not use it: the default, for a push)."""
         self.ensure_one()
-        return max(1, self.sudo().connection_id.max_download_mb or 20) * 1024 * 1024
+        connection = self.sudo().connection_id
+        limit = 0 if connection.backend_type == BACKEND_BOT_API else connection.max_download_mb
+        return max(1, limit or 20) * 1024 * 1024
 
     def _download_domains(self):
-        """Hosts whose files in replies are attached (the AI connection's *Download Domains*)."""
+        """Hosts whose files in replies are attached (the AI connection's
+        *Download Domains*; none for a Bot API connection, whose replies are
+        text only: every link stays a link, contract 3.15)."""
         self.ensure_one()
+        if self.sudo().connection_id.backend_type == BACKEND_BOT_API:
+            return media.parse_domains('')
         return media.parse_domains(self.sudo().connection_id.download_domains)
 
     @staticmethod
@@ -121,7 +129,9 @@ class WoowProjectAiAssistantReply(models.Model):
         """{'text', 'attachments'} from a backend -> {'html': Markup, 'files': [...], 'warnings': [...]}
 
         Args:
-            reply (dict): text (markdown) and attachments (n8n format)
+            reply (dict): text (markdown), attachments (n8n format) and
+                text_only (a Bot API answer: a data: image in its text is not
+                attached)
             channel (discuss.channel): where it will be posted (link hosts and
                 note language); None for the default rules
             message (mail.message): the message being answered (the language
@@ -149,7 +159,9 @@ class WoowProjectAiAssistantReply(models.Model):
             data = match.group('data') or match.group('data2') or ''
             label = match.group('label')
             reason = 'not an image'
-            if declared in _DATA_IMAGE_TYPES:
+            if reply.get('text_only'):
+                reason = 'this backend answers with text only'
+            elif declared in _DATA_IMAGE_TYPES:
                 if len(files) >= MAX_FILES_PER_REPLY:
                     reason = 'too many files'
                 else:

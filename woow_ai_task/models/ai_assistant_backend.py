@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """Backend protocols of a project AI assistant: LiteLLM (OpenAI compatible
-chat completions) and n8n webhook.
+chat completions), n8n webhook and the Bot API of a woowtechbot / MausBot
+server (contract v1.5, 3.15).
 
 Everything about how the backend is called (type, URL, key, model, timeouts,
 retries, streaming, documents, content logging) is read from the assistant's
@@ -16,6 +17,12 @@ cross-product contract, which the Discuss AI module (woow_ai_contact) follows
 too, so one workflow can serve both; nothing is shared with it. The
 ``events`` key is always there, empty (task chats have no events).
 
+Contract v1.5: a Bot API connection lets one bot of a woowtechbot / MausBot
+server answer (tools/bot_api.py: the protocol; _bot_api_turn, _bot_api_ask).
+The bot keeps the conversation in a thread of its own, so a request carries
+only what the bot was not given; the assistant's system prompt, the time line
+and the content of files are never sent, and an answer is text only.
+
 Contract v1.4: a template line (``[Response]``, ``[/INST]``, ...) at the end of an answer is removed
 (strip_template_lines, inside clean_answer).
 
@@ -25,8 +32,8 @@ its answer is removed before the answer is posted (strip_labels); a LiteLLM
 turn whose file the model cannot read is sent again without it, and the
 conversation remembers that file (_call_backend).
 
-Ported from woow_ai_contact 18.0.2.0.0 (``ai_contact_backend.py``), with its
-two backend types only (n8n and LiteLLM) and no conversation events.
+Ported from woow_ai_contact 18.0.2.0.0 (``ai_contact_backend.py``), without
+conversation events.
 """
 
 import base64
@@ -40,6 +47,7 @@ import threading
 import time
 import unicodedata
 from datetime import datetime, timezone
+from types import SimpleNamespace
 
 import pytz
 import requests
@@ -48,8 +56,11 @@ from urllib3.exceptions import MaxRetryError, NewConnectionError, ReadTimeoutErr
 from odoo import api, models
 
 from ..tools import media
+from ..tools.bot_api import (
+    BACKEND_BOT_API, BotApiInvalid, bot_api_exchange, bot_api_message, bot_api_url_ok, bot_file_line, bot_thread_key)
 from ..tools.logs import log_unexpected  # noqa: F401 - also imported from here by older code
 from ..tools.record_text import clean_data_text
+from .consult_mixin import PROFILE
 from .discuss_channel import one_line_name, trusted
 
 _logger = logging.getLogger(__name__)
@@ -68,7 +79,11 @@ CONNECT_TIMEOUT = 10
 STREAM_IDLE_TIMEOUT = 30  # seconds without any byte from a streamed answer
 RETRY_WAITS = (3, 10)  # seconds before the 1st / 2nd retry
 RETRY_HTTP_STATUSES = (429, 503)
+# a Bot API backend also answers HTTP 409, without a "status", when the bot is at the limit of conversations it may
+# run: retried the same way (contract 3.15; the 409 of a busy thread is handled inside the exchange)
+BOT_API_RETRY_HTTP_STATUSES = RETRY_HTTP_STATUSES + (409,)
 N8N_MAX_TIMEOUT = 300  # seconds an n8n answer may wait (a long workflow: an in-cluster URL, or {"skip": true} and a push)
+BOT_API_MAX_TIMEOUT = 300  # seconds a Bot API answer may wait (contract 3.3)
 TEST_TIMEOUT = 15
 MAX_LOG_PAYLOAD = 200000  # characters
 MAX_ERROR_LENGTH = 300
@@ -123,6 +138,10 @@ class BackendError(Exception):
         super().__init__(message)
         self.status = status
         self.http_status = http_status
+
+
+class ConsultRefused(BackendError):
+    """A Bot API connection would get a chat that consulted records: nothing was sent (_build_request)."""
 
 
 class GateClosed(BackendError):
@@ -355,6 +374,15 @@ def current_position(history, trigger_message=None):
             if entry.get('message_id') == trigger_message.id:
                 return position
     return max((position for position, entry in enumerate(history) if entry['role'] == 'user'), default=None)
+
+
+def _is_busy_thread(response):
+    """Whether a Bot API answer says that a turn of the thread still runs (a JSON object with a ``status``)."""
+    try:
+        data = response.json()
+    except (ValueError, requests.RequestException):
+        return False
+    return isinstance(data, dict) and 'status' in data
 
 
 def _new_log():
@@ -894,7 +922,10 @@ class WoowProjectAiAssistantBackend(models.Model):
         return earlier or set(sent)
 
     def _build_request(self, channel, history, trigger_message=None, plan=None, link_only=None, files=None):
-        """Returns (url, headers, body bytes, payload for the call log).
+        """Returns (url, headers, body bytes, payload for the call log). Bot
+        API: the turn goes to ``plan['bot']`` (_bot_api_turn), the body is
+        None (bot_api_exchange builds each one it sends) and the payload is
+        what the first one carries.
 
         ``trigger_message`` (the message being answered): the requester is
         its author (several people share a task chat), and the task summary
@@ -913,11 +944,25 @@ class WoowProjectAiAssistantBackend(models.Model):
             raise BackendError('error', 'backend not configured (no active AI connection)')
         api_key = connection._get_api_key()
         endpoint = (connection.endpoint_url or '').strip()
-        if not endpoint or (connection.backend_type == 'openai' and not api_key):
+        if not endpoint or (connection.backend_type in ('openai', BACKEND_BOT_API) and not api_key):
             raise BackendError('error', 'backend not configured (endpoint URL or API key missing)')
+        if connection.backend_type == BACKEND_BOT_API and not bot_api_url_ok(endpoint):
+            raise BackendError('error', 'backend not configured (not a Bot API address)')
+        if connection.backend_type == BACKEND_BOT_API and channel._woow_project_ai_has_consulted():
+            # the answers of this chat hold record data, and the bot would keep them in its thread
+            raise ConsultRefused('error', self.env[PROFILE]._woow_project_ai_consult_refused_text())
         base_url = channel.get_base_url()
         session_id = self._session_id(channel)
         identity = channel._woow_project_ai_identity(assistant, trigger_message)
+        if connection.backend_type == BACKEND_BOT_API:
+            bot = assistant._bot_api_turn(channel, history, identity, session_id, endpoint, api_key, trigger_message)
+            if plan is not None:
+                plan['bot'] = bot
+            thread = bot['state']['thread']
+            payload = {'message': bot['texts']['known' if thread else 'new']}
+            if thread:
+                payload['thread'] = thread
+            return endpoint, {}, None, payload
         now = assistant._current_time(identity)
         headers = {'Content-Type': 'application/json'}
         if connection.backend_type == 'openai':
@@ -1001,6 +1046,127 @@ class WoowProjectAiAssistantBackend(models.Model):
             # the current time (contract 3.6, 3.7): {utc, local, tz, weekday}
             'now': now or assistant._current_time(identity),
         }
+
+    # --- The Bot API backend (contract 3.15, tools/bot_api.py) ---
+
+    def _bot_api_turn(self, channel, history, identity, session_id, url, api_key, trigger_message=None):
+        """What one turn sends a woowtechbot / MausBot bot (reads the
+        database, no HTTP).
+
+        The bot keeps the conversation in its own thread, so the turn carries
+        the message being answered and the earlier messages of the history
+        the bot was not given or whose answer was never posted: a question a
+        newer one superseded, a colleague's words in the customer chat, a text the AI
+        posted that the bot did not write (the welcome message, a push, an
+        error message). A new thread also gets the first line and the context
+        block: what a LiteLLM system message holds after the assistant's
+        prompt (the project text and the task summary, the identity block),
+        never the prompt, the time line or the email.
+
+        Both texts are built now, because nothing is read from the database
+        during the call: ``new`` is needed when the bot no longer knows the
+        stored thread.
+
+        Returns:
+            dict: url, api_key, texts ({'known': the message for the stored
+                thread, 'new': the same turn as the first message of a new
+                one}), state (see bot_api_exchange), key (what a thread of
+                this connection belongs to), message_id (the id of the
+                message being answered), readers and before (who the context
+                was made for, and the thread stored now: see
+                discuss.channel._woow_project_ai_bot_thread_store)
+        """
+        self.ensure_one()
+        assistant = self.sudo()
+        key = bot_thread_key(assistant.connection_id.id, url)
+        stored = channel._woow_project_ai_bot_thread_state(key)
+        position = current_position(history, trigger_message)
+        current = history[position] if position is not None else {'text': '', 'attachments': (), 'message_id': False}
+
+        def files(entry):
+            # a file of a person is named, never sent nor linked; the AI's own files are not mentioned
+            if entry.get('role') == 'assistant' or not entry['attachments']:
+                return []
+            return [bot_file_line(attachment.name, attachment.mimetype, media.human_size(attachment.file_size))
+                    for attachment in entry['attachments'].sudo()]
+
+        def earlier(known):
+            entries = []
+            for entry in history[:position or 0]:
+                if known and (entry['message_id'] <= known['message'] or entry['message_id'] in known['replies']):
+                    continue  # the bot was given it and its answer was posted, or the bot wrote it
+                if entry['text'] or files(entry):
+                    entries.append({'role': entry['role'], 'text': entry['text'], 'files': files(entry),
+                                    'labelled': channel._woow_project_ai_entry_labelled(entry)})
+            return entries
+
+        message = {'text': current['text'], 'files': files(current)}
+        context = '\n\n'.join(part for part in (channel._woow_project_ai_surface_text(history, for_thread=True),
+                                                assistant._identity_system_text(identity)) if part)
+        texts = {'new': bot_api_message(session_id, [context], earlier(None), message, True)}
+        texts['known'] = bot_api_message(session_id, (), earlier(stored), message, False) if stored else texts['new']
+        return {
+            'url': url,
+            'api_key': api_key,
+            'texts': texts,
+            'state': {'thread': stored['thread'] if stored else None, 'accepted': False, 'forgotten': False},
+            'key': key,
+            'message_id': current['message_id'],
+            'readers': channel._woow_project_ai_bot_thread_readers(),
+            'before': channel.sudo().woow_project_ai_bot_thread,
+        }
+
+    def _bot_api_ask(self, channel, bot, total_timeout, max_retries, deadline, labels, log, result,
+                     before_retry=None):
+        """One request to a bot (contract 3.15: the POSTs and polls of a turn
+        are one request) with the bounded retries of _with_retries, read into
+        ``log`` and ``result``; raises BackendError. The retries stop once the
+        bot accepted the message (HTTP 202) or a poll failed: sending it
+        again could make the bot answer it twice. Whatever the outcome, the conversation's thread
+        is written at the end as the exchange left it (no transaction is open
+        before that)."""
+        self.ensure_one()
+        names, kinds = labels
+        state = bot['state']
+
+        def send(_read_timeout):
+            try:
+                reply = bot_api_exchange(bot['url'], bot['api_key'], bot['texts'], state, deadline)
+            except requests.HTTPError as e:
+                state['no_retry'] = getattr(e, 'no_retry', False)
+                return e.response
+            return SimpleNamespace(status_code=200, reply=reply, close=lambda: None)
+
+        def may_retry(response=None):
+            if state['accepted'] or state.get('no_retry'):
+                return False
+            return response is None or response.status_code != 409 or not _is_busy_thread(response)
+
+        try:
+            try:
+                response = self._with_retries(send, total_timeout, max_retries, deadline, before_retry,
+                                              statuses=BOT_API_RETRY_HTTP_STATUSES, may_retry=may_retry)
+            except BotApiInvalid as e:
+                raise BackendError('invalid_response', str(e))
+            except requests.Timeout:
+                raise BackendError('timeout', 'timeout: no answer within %s s' % int(total_timeout))
+            except requests.RequestException as e:
+                raise BackendError('error', 'connection failed (%s)' % type(e).__name__)
+            log['http_status'] = response.status_code
+            if response.status_code != 200:
+                _logger.warning("Project AI assistant %s: backend HTTP %s", self.id, response.status_code)
+                raise BackendError('http_error', 'HTTP %s' % response.status_code, response.status_code)
+            log['response'] = {'reply': response.reply, 'thread': state['thread']}
+            text = clean_answer(response.reply, names, kinds)
+            if not text:
+                raise BackendError('invalid_response', 'empty reply')
+            # (text only: a data: image in it is not attached, see _prepare_reply)
+            result['replies'] = [{'text': text, 'attachments': [], 'text_only': True}]
+            result['bot_thread'] = {'key': bot['key'], 'message_id': bot['message_id'] or 0}
+        finally:
+            log['request'] = state.get('payload') or log['request']
+            log['http_status'] = log['http_status'] or state.get('http_status')  # the last one received
+            channel._woow_project_ai_bot_thread_store(bot)
 
     # --- Response parsing ---
 
@@ -1200,22 +1366,32 @@ class WoowProjectAiAssistantBackend(models.Model):
         past the connection's timeout (by more than the connect timeout of the
         last attempt, inside the runner's margin).
         """
+        def send(attempt_read_timeout):
+            return requests.post(url, data=body, headers=headers, timeout=(connect_timeout, attempt_read_timeout),
+                                 stream=stream, allow_redirects=False)
+
+        return self._with_retries(send, read_timeout, max_retries, deadline, before_retry)
+
+    def _with_retries(self, send, read_timeout, max_retries, deadline, before_retry=None,
+                      statuses=RETRY_HTTP_STATUSES, may_retry=None):
+        """The retries of _http_post around ``send(read timeout)``, which
+        makes one attempt and returns its response. ``statuses``: the HTTP
+        answers that are retried; ``may_retry(response or None)``: a backend's
+        own reason not to retry (a Bot API bot that has the message)."""
         attempt = 0
         while True:
             retry_reason = None
             attempt_read_timeout = read_timeout
             if deadline and attempt:
                 attempt_read_timeout = min(read_timeout, max(1.0, deadline - time.time()))
-            timeout = (connect_timeout, attempt_read_timeout)
             try:
-                response = requests.post(url, data=body, headers=headers, timeout=timeout, stream=stream,
-                                         allow_redirects=False)
+                response = send(attempt_read_timeout)
             except requests.ConnectionError as e:
-                if not _request_not_sent(e):
+                if not _request_not_sent(e) or (may_retry and not may_retry()):
                     raise
                 retry_reason, error = type(e).__name__, e
             else:
-                if response.status_code not in RETRY_HTTP_STATUSES:
+                if response.status_code not in statuses or (may_retry and not may_retry(response)):
                     return response
                 retry_reason, error = 'HTTP %s' % response.status_code, None
             wait = RETRY_WAITS[min(attempt, len(RETRY_WAITS) - 1)]
@@ -1335,7 +1511,11 @@ class WoowProjectAiAssistantBackend(models.Model):
                 _n8n_handoff), handoff_reason (str or None), error (short
                 text or None), gate_blocked (True when the gate stopped a
                 fallback request), unreadable_files (the attachment ids this
-                call wrote on the job, when it wrote some), call_log
+                call wrote on the job, when it wrote some), bot_thread (a Bot
+                API answer: {'key', 'message_id'} for
+                discuss.channel._woow_project_ai_bot_thread_posted),
+                consult_refused (True when a Bot API connection was refused
+                because the chat consulted records: nothing was sent), call_log
                 (woow.project.ai.call.log: the row of the last request sent)
         """
         self.ensure_one()
@@ -1360,6 +1540,8 @@ class WoowProjectAiAssistantBackend(models.Model):
             backend_type = connection.backend_type
             if backend_type == 'n8n':
                 total_timeout = min(total_timeout, N8N_MAX_TIMEOUT)
+            elif backend_type == BACKEND_BOT_API:
+                total_timeout = min(total_timeout, BOT_API_MAX_TIMEOUT)
             stream = backend_type == 'openai' and bool(payload.get('stream'))
             max_retries = connection.max_retries
             assistant_id = assistant.id
@@ -1380,6 +1562,10 @@ class WoowProjectAiAssistantBackend(models.Model):
             connect_timeout = CONNECT_TIMEOUT
             while True:
                 try:
+                    if backend_type == BACKEND_BOT_API:
+                        assistant._bot_api_ask(channel, plan['bot'], total_timeout, max_retries, deadline, labels, log,
+                                               result, before_retry=before_retry)
+                        break
                     assistant._send_and_read(url, headers, body, read_timeout, stream, max_retries, deadline,
                                              backend_type, labels, log, result, before_retry=before_retry,
                                              connect_timeout=connect_timeout)
@@ -1428,6 +1614,7 @@ class WoowProjectAiAssistantBackend(models.Model):
                     log['http_status'] = e.http_status
                 result['error'] = str(e)
             # else: building a fallback request failed (no request of its own): the refused request's answer stands
+            result['consult_refused'] = isinstance(e, ConsultRefused)
             if isinstance(e, GateClosed):
                 result['gate_blocked'] = True  # a retry was not sent: the job ends as a blocked one
         except Exception as e:  # noqa: BLE001 - every failure becomes an error reply
