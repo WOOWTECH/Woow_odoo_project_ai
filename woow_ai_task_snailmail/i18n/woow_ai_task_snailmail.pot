@@ -32,6 +32,25 @@ msgid "Document"
 msgstr ""
 
 #. module: woow_ai_task_snailmail
-#: model:ir.model,name:woow_ai_task_snailmail.model_snailmail_letter
-msgid "Snailmail Letter"
+#: model:ir.module.module,shortdesc:base.module_woow_ai_task_snailmail
+msgid "Project AI - Snailmail"
+msgstr ""
+
+#. module: woow_ai_task_snailmail
+#: model:ir.module.module,summary:base.module_woow_ai_task_snailmail
+msgid "A file of a task AI conversation is never sent by post"
+msgstr ""
+
+#. module: woow_ai_task_snailmail
+#: model:ir.module.module,description:base.module_woow_ai_task_snailmail
+msgid ""
+"\n"
+"Bridge between Project AI (woow_ai_task) and Snailmail (snailmail, installed\n"
+"automatically with mail), installed automatically with both.\n"
+"\n"
+"A letter shows its file to every employee (its related attachment_datas and\n"
+"attachment_fname are read as superuser) and the mail cron posts it: a letter\n"
+"is never created or changed with a file of a task AI conversation, whatever\n"
+"id the file was given as (Odoo stores a string or float id while its own\n"
+"check reads none).\n"
 msgstr ""

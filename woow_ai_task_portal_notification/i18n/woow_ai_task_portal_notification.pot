@@ -37,3 +37,35 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:woow_ai_task_portal_notification.portal_my_home
 msgid "Unread messages in your task AI chats"
 msgstr ""
+
+#. module: woow_ai_task_portal_notification
+#: model:ir.module.module,shortdesc:base.module_woow_ai_task_portal_notification
+msgid "Project AI - Portal Notification Centre"
+msgstr ""
+
+#. module: woow_ai_task_portal_notification
+#: model:ir.module.module,summary:base.module_woow_ai_task_portal_notification
+msgid ""
+"The portal notification centre counts the task AI chats apart, with a link to the task"
+msgstr ""
+
+#. module: woow_ai_task_portal_notification
+#: model:ir.module.module,description:base.module_woow_ai_task_portal_notification
+msgid ""
+"\n"
+"Bridge between Project AI (woow_ai_task, through its portal discussion bridge)\n"
+"and the Discussions bridge of the portal notification centre\n"
+"(woow_portal_notification_discuss), installed automatically with both.\n"
+"\n"
+"* The centre's \"N unread messages in Discussions\" (the /my card and the\n"
+"  /my/notifications notice) links to /my/discussions; it counts the unread\n"
+"  messages of the conversations that list shows, so the task AI chats\n"
+"  (opened from the portal task page) never make a count the list cannot\n"
+"  clear.\n"
+"* The unread messages of the customer's task AI chats have their own notice\n"
+"  and /my card, which open the task page (one task) or the customer's tasks.\n"
+"* The centre never lists a notification of a task AI chat message the\n"
+"  customer cannot read now (mentioned as a member, then they left the chat\n"
+"  or lost the task): its list, counts and routes stay consistent, and the\n"
+"  page never fails on such a notification.\n"
+msgstr ""

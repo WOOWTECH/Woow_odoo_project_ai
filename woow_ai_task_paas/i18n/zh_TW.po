@@ -10,6 +10,7 @@ msgstr ""
 "PO-Revision-Date: 2026-11-25 11:34+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
+"Language: zh_TW\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
@@ -33,11 +34,6 @@ msgid ""
 msgstr "隨時向我們的 AI 助理詢問這張任務。我們的同事和其他看得到這張任務的人，也看得到您的訊息和檔案。"
 
 #. module: woow_ai_task_paas
-#: model:ir.model,name:woow_ai_task_paas.model_woow_paas_platform_cloud_service
-msgid "Cloud Service Instance"
-msgstr ""
-
-#. module: woow_ai_task_paas
 #. odoo-javascript
 #: code:addons/woow_ai_task_paas/static/src/paas/task_chat/WoowProjectAiPaasTaskChat.xml:0
 #: code:addons/woow_ai_task_paas/static/src/paas/task_detail_patch.xml:0
@@ -45,20 +41,10 @@ msgid "Customer AI Chat"
 msgstr "客戶 AI 對話"
 
 #. module: woow_ai_task_paas
-#: model:ir.model,name:woow_ai_task_paas.model_ir_http
-msgid "HTTP Routing"
-msgstr ""
-
-#. module: woow_ai_task_paas
 #. odoo-python
 #: code:addons/woow_ai_task_paas/models/project_task.py:0
 msgid "Linked Cloud Services"
 msgstr "關聯雲端服務"
-
-#. module: woow_ai_task_paas
-#: model:ir.model,name:woow_ai_task_paas.model_ir_module_module
-msgid "Module"
-msgstr ""
 
 #. module: woow_ai_task_paas
 #. odoo-python
@@ -73,21 +59,6 @@ msgstr "只有專案經理可以設定專案的 AI 助理與專案說明。"
 #: code:addons/woow_ai_task_paas/static/src/paas/task_chat/WoowProjectAiPaasTaskChat.xml:0
 msgid "Open this chat in a new tab"
 msgstr "在新分頁開啟"
-
-#. module: woow_ai_task_paas
-#: model:ir.model,name:woow_ai_task_paas.model_woow_paas_platform_agent_session
-msgid "Per-project Agent Runtime Pod Lifecycle Record"
-msgstr ""
-
-#. module: woow_ai_task_paas
-#: model:ir.model,name:woow_ai_task_paas.model_project_project
-msgid "Project"
-msgstr ""
-
-#. module: woow_ai_task_paas
-#: model:ir.model,name:woow_ai_task_paas.model_project_task
-msgid "Task"
-msgstr ""
 
 #. module: woow_ai_task_paas
 #. odoo-javascript
@@ -121,6 +92,73 @@ msgid "This task is archived: its AI chats can only be read."
 msgstr "這張任務已封存：AI 對話只能閱讀。"
 
 #. module: woow_ai_task_paas
-#: model:ir.model,name:woow_ai_task_paas.model_woow_paas_platform_workspace_access
-msgid "Workspace User Access"
+#: model:ir.module.module,shortdesc:base.module_woow_ai_task_paas
+msgid "Project AI - PaaS"
+msgstr "專案 AI - PaaS"
+
+#. module: woow_ai_task_paas
+#: model:ir.module.module,summary:base.module_woow_ai_task_paas
+msgid ""
+"Project AI on the PaaS platform: the customer AI chat on the /woow task page, the old platform task AI switched off"
+msgstr "PaaS 平台上的專案 AI：/woow 任務頁的客戶 AI 對話，並關閉平台舊的任務 AI"
+
+#. module: woow_ai_task_paas
+#: model:ir.module.module,description:base.module_woow_ai_task_paas
+msgid ""
+"\n"
+"Project AI - PaaS\n"
+"=================\n"
+"\n"
+"Bridge between Project AI (woow_ai_task) and the PaaS platform\n"
+"(woow_paas_platform), installed automatically with both. It changes no\n"
+"platform code. On a retired platform a remaining session model, table,\n"
+"cron or parked ledger stops registry loading for ownership review.\n"
+"This release does not migrate sessions or reinstall their owner.\n"
+"\n"
+"* /woow task page: a \"Customer AI Chat\" tab, Odoo's own Discuss page of the\n"
+"  task's customer AI chat embedded, with \"Open this chat in a new tab\"; the\n"
+"  internal AI chat stays in the backend task form. /my/tasks keeps Project\n"
+"  AI's own section.\n"
+"* Platforms with the old agent runtime retired keep the customer chat,\n"
+"  membership sync and access guards. No session model is installed and\n"
+"  the former switch cannot turn the old runtime back on.\n"
+"* On platforms with built-in sessions the old task AI is switched off: its /api/ai/\n"
+"  routes are refused, no project turns its agent runtime on, no task enables\n"
+"  the old chat, the platform's own \"Task Chat: ...\" channels are archived and\n"
+"  restricted to administrators (their old values recorded for an exact\n"
+"  undo), its four crons are parked once no session is live, and its fields\n"
+"  are hidden in the backend forms. A system parameter switches it back on,\n"
+"  to run the platform's own tests of it or to bring it back on purpose.\n"
+"* Task AI chat members follow the PaaS-only access changes: workspace\n"
+"  membership rows and the project - cloud service binding.\n"
+"* Only project managers and administrators set a project's AI assistants\n"
+"  and texts (on the platform every employee may write projects).\n"
+"\n"
+"It stores no view, field, rule, filter, action or cron of its own (the form\n"
+"changes are made in code). Ship it with the other five modules in every\n"
+"image that serves the platform's databases (README.md). Never uninstall\n"
+"this module alone (it is refused): uninstall Project AI (woow_ai_task),\n"
+"which removes it too.\n"
 msgstr ""
+"\n"
+"專案 AI - PaaS\n"
+"=================\n"
+"\n"
+"專案 AI（woow_ai_task）與 PaaS 平台（woow_paas_platform）之間的橋接模組，兩者都安裝時會自動\n"
+"安裝。它不修改平台的程式。在已退役的平台上，若還留有工作階段模型、資料表、排程或停用紀錄，\n"
+"會停止載入 registry，等人確認歸屬。這一版不搬移工作階段，也不會重新安裝它們的擁有模組。\n"
+"\n"
+"* /woow 任務頁：多一個「客戶 AI 對話」分頁，內嵌任務客戶 AI 對話的 Odoo 原生 Discuss 頁面，\n"
+"  並提供「在新分頁開啟」；內部 AI 對話仍在後台的任務表單。/my/tasks 保留專案 AI 自己的區塊。\n"
+"* 已移除舊代理執行環境的平台，保留客戶對話、成員同步與存取防護。不會安裝工作階段模型，\n"
+"  以前的開關也無法把舊執行環境再打開。\n"
+"* 還內建工作階段的平台，會關閉舊的任務 AI：拒絕它的 /api/ai/ 路由、專案不能開啟它的代理執行\n"
+"  環境、任務不能啟用舊對話、平台自己的「Task Chat: ...」頻道會封存並限制為只有管理員能看\n"
+"  （記錄原本的值，可以完整還原）、沒有執行中的工作階段後就停用它的四個排程，後台表單也會隱藏\n"
+"  它的欄位。有一個系統參數可以重新開啟，用來執行平台自己的測試，或刻意恢復使用。\n"
+"* 任務 AI 對話的成員會跟著 PaaS 才有的存取變更：工作區成員資料，以及專案與雲端服務的綁定。\n"
+"* 只有專案經理與管理員可以設定專案的 AI 助理與說明（在平台上，每位員工都能寫入專案）。\n"
+"\n"
+"它不儲存自己的檢視、欄位、規則、篩選、動作或排程（表單的變更都在程式裡完成）。每個服務平台\n"
+"資料庫的映像，都要把它和另外五個模組一起放進去（README.md）。請勿單獨解除安裝本模組\n"
+"（會被拒絕）：請解除安裝專案 AI（woow_ai_task），它會一起移除。\n"

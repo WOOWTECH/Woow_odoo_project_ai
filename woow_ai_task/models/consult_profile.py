@@ -19,7 +19,7 @@ from odoo.exceptions import UserError, ValidationError
 from odoo.osv import expression
 
 from ..tools.urls import split_url
-from .ai_connection import BACKEND_LITELLM, BACKEND_N8N
+from .ai_connection import BACKEND_BOT_API, BACKEND_LITELLM, BACKEND_N8N
 from .consult_mixin import (
     PROFILE, UNUSED, State, company_ids, consult_models, consult_state, is_consult_model, model_tabs)
 from .project_project import TAB_CUSTOMER, TAB_INTERNAL
@@ -185,6 +185,12 @@ class WoowProjectAiConsultProfile(models.Model):
                                    'model with tools of its own that read Odoo or other company data is not limited '
                                    'to what the asker may read, and the records\' text, which visitors may have '
                                    'typed, can steer it.'))
+                elif backend == BACKEND_BOT_API:
+                    lines.append(self._woow_project_ai_consult_unsupported_text())
+                if consulted and TAB_CUSTOMER in model_tabs(self.env, model) \
+                        and project._woow_project_ai_consult_unsupported(TAB_CUSTOMER):
+                    lines.append(_('The customer AI connection of the consultation project is a woowtechbot / MausBot '
+                                   'bot (Bot API): no record field goes to the customer tab.'))
                 if consulted and TAB_CUSTOMER not in model_tabs(self.env, model) \
                         and project._woow_project_ai_tab_assistant(TAB_CUSTOMER):
                     lines.append(_('These records have no fields for customers: no record field goes to the '
@@ -203,6 +209,23 @@ class WoowProjectAiConsultProfile(models.Model):
                 lines += [str(line) for line in self.env[model]._woow_project_ai_consult_profile_warnings(profile)
                           or () if line]
             profile.warning = '\n'.join(lines)
+
+    @api.model
+    def _woow_project_ai_consult_unsupported_text(self):
+        return self.env._('The AI consultant cannot use this internal AI connection, a woowtechbot / MausBot bot (Bot '
+                          'API): the bot gets the context of a conversation only once, keeps it, and reads the '
+                          'consultant role as data, not as an instruction. No record data is sent and the "Ask the '
+                          'AI Consultant" buttons refuse. Choose an internal AI assistant with a LiteLLM or n8n '
+                          'connection for the consultation project.')
+
+    @api.model
+    def _woow_project_ai_consult_refused_text(self):
+        """Why a Bot API connection gets no consultation: the button of the
+        records, and a chat that already consulted one."""
+        return self.env._('The AI consultant cannot use a woowtechbot / MausBot (Bot API) connection: the bot '
+                          'would not get the current record with each question. A project manager or a system '
+                          'administrator must give the consultation project an internal AI assistant with a '
+                          'LiteLLM or n8n connection.')
 
     def _woow_project_ai_consult_rights_lines(self):
         """Who reads every consultation task, counted now: the Project
@@ -248,9 +271,9 @@ class WoowProjectAiConsultProfile(models.Model):
         """The fingerprint of where the record data goes now: the
         consultation project's internal AI assistant, its connection, the
         connection's kind, its backend host and port, and a hash of what
-        picks the workflow or the model behind that host (n8n: the whole
-        endpoint URL, as ai_connection._workflow_changes treats it; LiteLLM:
-        the model name). No URL, model or key is stored; a new key alone
+        picks the workflow, the bot or the model behind that host (n8n and
+        Bot API: the whole endpoint URL, as ai_connection._workflow_changes
+        treats it; LiteLLM: the model name). No URL, model or key is stored; a new key alone
         changes nothing. 'none' without an assistant; 'project-from-record'
         when each record chooses its project (that module answers for its
         projects' assistants)."""
@@ -266,7 +289,7 @@ class WoowProjectAiConsultProfile(models.Model):
         parts = split_url(url)
         host = (parts.netloc or '').lower() if parts else ''
         kind = connection.backend_type or ''
-        if kind == BACKEND_N8N:
+        if kind in (BACKEND_N8N, BACKEND_BOT_API):
             target = 'url:%s' % _digest(url)
         elif kind == BACKEND_LITELLM:
             target = 'model:%s' % _digest((connection.model or '').strip())
@@ -318,9 +341,13 @@ class WoowProjectAiConsultProfile(models.Model):
     def _check_woow_project_ai_no_data_tools(self):
         """Enabled only with the confirmation that the AI behind the
         consultation project has no company-data tools, for where the data
-        goes now. Called by create and write once no_data_tools' inverse has
-        run (an @api.constrains on a stored field runs before it)."""
+        goes now, and never with a Bot API connection. Called by create and
+        write once no_data_tools' inverse has run (an @api.constrains on a
+        stored field runs before it)."""
         for profile in self:
+            if profile.enabled and not profile.project_from_record and profile.project_id \
+                    and profile.sudo().project_id._woow_project_ai_consult_unsupported(TAB_INTERNAL):
+                raise ValidationError(profile._woow_project_ai_consult_unsupported_text())
             if profile.enabled and profile._woow_project_ai_consult_destination_changed():
                 raise ValidationError(self.env._('Before enabling the AI consultant, confirm that the AI behind '
                                                  'the consultation project has no tools that read company data '

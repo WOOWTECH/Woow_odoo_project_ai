@@ -2,9 +2,11 @@
 """AI connections of project AI: where the brain of an AI assistant is, and how
 it is called.
 
-Two backend types: a LiteLLM server (any OpenAI compatible
+Three backend types: a LiteLLM server (any OpenAI compatible
 ``/v1/chat/completions`` server; Odoo sends the conversation and never any
-tool, so these connections are chat-only) and an n8n webhook. A connection
+tool, so these connections are chat-only), an n8n webhook, and the Bot API of
+a woowtechbot / MausBot server (contract 3.15: one connection is one bot,
+which keeps the conversation and answers from its own instructions). A connection
 holds the URL and key, the model and the call behaviour (timeouts, retries,
 streaming, documents, files in replies, content logging). AI assistants
 (``woow.project.ai.assistant``) are the personas; each one points to one
@@ -17,20 +19,23 @@ read, search, export or form ever returns it.
 
 "Safe for Customers" (``customer_safe``) decides whether the customer AI chat
 of a project may use the connection: always for LiteLLM (chat-only); for n8n
-only once a system administrator ticked it, cleared again when the workflow
-URL or the backend type changes.
+and the Bot API only once a system administrator ticked it, cleared again when
+the endpoint URL or the backend type changes.
 
-Ported from woow_ai_contact 18.0.2.0.0 (``woow.ai.connection``), with its two
-backend types only (n8n and LiteLLM). Nothing is shared with that module.
+Ported from woow_ai_contact 18.0.2.0.0 (``woow.ai.connection``). Nothing is
+shared with that module.
 """
 
 import logging
+import uuid
+
 import requests
 
 from odoo import api, fields, models
 from odoo.exceptions import AccessError, UserError, ValidationError
 
 from ..tools import media
+from ..tools.bot_api import BACKEND_BOT_API, BOT_API_DEFAULT_TIMEOUT, bot_api_url_ok
 from ..tools.urls import split_url
 from .ai_assistant_backend import CONNECT_TIMEOUT, TEST_TIMEOUT, _json_dumps, _signature_headers
 
@@ -46,6 +51,12 @@ MAX_MAX_RETRIES = 2
 
 BACKEND_LITELLM = 'openai'  # technical value: the OpenAI chat-completions protocol
 BACKEND_N8N = 'n8n'
+
+# The timeout of a new connection (create and onchange), by backend type
+DEFAULT_TIMEOUTS = {BACKEND_LITELLM: DEFAULT_TIMEOUT, BACKEND_N8N: DEFAULT_N8N_TIMEOUT,
+                    BACKEND_BOT_API: BOT_API_DEFAULT_TIMEOUT}
+# Backends that authenticate with the key (Authorization: Bearer): not ready without one
+KEY_BACKENDS = (BACKEND_LITELLM, BACKEND_BOT_API)
 
 READINESS_OK = 'ok'
 READINESS_BLOCKED = 'blocked'
@@ -92,23 +103,28 @@ class WoowProjectAiConnection(models.Model):
     description = fields.Text(string='Description',
                               help='For administrators: what this backend is and who runs it.')
     backend_type = fields.Selection(
-        [(BACKEND_LITELLM, 'LiteLLM (OpenAI compatible)'), (BACKEND_N8N, 'n8n webhook')],
+        [(BACKEND_LITELLM, 'LiteLLM (OpenAI compatible)'), (BACKEND_N8N, 'n8n webhook'),
+         (BACKEND_BOT_API, 'woowtechbot / MausBot (Bot API)')],
         string='Backend', required=True, default=BACKEND_LITELLM,
         help='LiteLLM: Odoo sends the conversation to /v1/chat/completions and posts the answer; it never sends '
              'tools, so the connection is chat-only. n8n: Odoo sends the conversation to a webhook; what the '
-             'workflow does (data lookups, tools, memory) is up to the workflow.',
+             'workflow does (data lookups, tools, memory) is up to the workflow. woowtechbot / MausBot: one bot '
+             'of that server answers through its Bot API; the bot keeps the conversation, and its own '
+             'instructions, memory and model decide the answer (the system prompt of the AI assistant is not sent).',
     )
     endpoint_url = fields.Char(
         string='Endpoint URL',
         help='LiteLLM: the base URL ending in /v1 (…/chat/completions is added). n8n: the full production '
-             'webhook URL (a Chat Trigger: …/webhook/<id>/chat). Must be https, except localhost and '
-             '*.svc.cluster.local.',
+             'webhook URL (a Chat Trigger: …/webhook/<id>/chat). woowtechbot / MausBot: the Bot API address the '
+             'bot\'s settings show (…/hooks/api/bots/<bot id>/messages); one connection is one bot. Must be https, '
+             'except localhost and *.svc.cluster.local.',
     )
     api_key = fields.Char(
         string='API Key', compute='_compute_api_key', inverse='_inverse_api_key', store=False, copy=False,
         help='LiteLLM (required): sent as "Authorization: Bearer" (a LiteLLM virtual key: limits and budgets '
-             'are set there). n8n (optional): the signing secret of the X-Woow-Signature HMAC (never sent); '
-             'without one requests are not signed, e.g. for a public n8n Chat Trigger. Leave empty to keep the '
+             'are set there). woowtechbot / MausBot (required): the bak_… key of the bot\'s Bot API, sent the same '
+             'way; never use a key marked "Acts as me" for customers. n8n (optional): the signing secret of the '
+             'X-Woow-Signature HMAC (never sent); without one requests are not signed, e.g. for a public n8n Chat Trigger. Leave empty to keep the '
              'current key; the saved key is never shown again. Changing the endpoint host or the backend type '
              'removes the saved key, so it is never sent to another server: enter it again.',
     )
@@ -119,8 +135,9 @@ class WoowProjectAiConnection(models.Model):
     timeout_seconds = fields.Integer(
         string='Timeout (seconds)', default=DEFAULT_TIMEOUT,
         help='Total time allowed for one answer, retries included (5-3600 seconds; 300 by default, 120 for a '
-             'new n8n connection). n8n: an answer waits at most 300 seconds (a long workflow uses an '
-             'in-cluster URL, or answers {"skip": true} and pushes the reply later).')
+             'new n8n or woowtechbot / MausBot connection). n8n: an answer waits at most 300 seconds (a long '
+             'workflow uses an in-cluster URL, or answers {"skip": true} and pushes the reply later). '
+             'woowtechbot / MausBot: at most 300 seconds too.')
     openai_stream = fields.Boolean(
         string='Stream Replies', default=True,
         help='LiteLLM only: ask for a streamed (SSE) answer. Bytes keep flowing while the backend works, so '
@@ -158,8 +175,10 @@ class WoowProjectAiConnection(models.Model):
         string='Safe for Customers', copy=False,
         help='The customer AI chat of a project may use this connection. LiteLLM connections are chat-only '
              '(Odoo sends the conversation, never tools): always safe. n8n: tick it only after checking that '
-             'the workflow looks up no company data, calls no tools and keeps no memory across conversations; '
-             'it is cleared when the endpoint URL or the backend type changes.')
+             'the workflow looks up no company data, calls no tools and keeps no memory across conversations. '
+             'woowtechbot / MausBot: tick it only after checking in the bot\'s settings that the key does not act '
+             'as the bot\'s owner ("Acts as me" is off) and that the bot\'s instructions and memory hold nothing a '
+             'customer may not read. For both, it is cleared when the endpoint URL or the backend type changes.')
     readiness = fields.Selection(
         [(READINESS_OK, 'Ready'), (READINESS_BLOCKED, 'Blocked')], string='Readiness',
         compute='_compute_readiness', search='_search_readiness',
@@ -239,8 +258,13 @@ class WoowProjectAiConnection(models.Model):
                 reasons.append(_('The connection is archived.'))
             if not (connection.endpoint_url or '').strip():
                 reasons.append(_('Set the endpoint URL.'))
+            elif connection.backend_type == BACKEND_BOT_API and not bot_api_url_ok(connection.endpoint_url):
+                reasons.append(_('The endpoint URL is not a Bot API address: copy it from the Bot API section of the '
+                                 'bot\'s settings (it ends with /hooks/api/bots/<bot id>/messages).'))
             if connection.backend_type == BACKEND_LITELLM and not has_key:
                 reasons.append(_('Set the API key: LiteLLM connections need one.'))
+            if connection.backend_type == BACKEND_BOT_API and not has_key:
+                reasons.append(_('Set the API key: the bak_… key of the bot\'s Bot API.'))
             if connection.backend_type == BACKEND_LITELLM and not (connection.model or '').strip():
                 reasons.append(_('Set the model: LiteLLM picks the deployment by its name.'))
             connection.readiness = READINESS_BLOCKED if reasons else READINESS_OK
@@ -251,12 +275,13 @@ class WoowProjectAiConnection(models.Model):
             raise UserError(self.env._('Readiness can only be searched as equal to "ok" or "blocked".'))
         self.flush_model()
         self.env.cr.execute("""
-            SELECT id FROM woow_project_ai_connection
+            SELECT id, backend_type, endpoint_url FROM woow_project_ai_connection
              WHERE active AND COALESCE(btrim(endpoint_url), '') <> ''
-               AND (backend_type <> %s OR COALESCE(api_key_secret, '') <> '')
+               AND (backend_type NOT IN %s OR COALESCE(api_key_secret, '') <> '')
                AND (backend_type <> %s OR COALESCE(btrim(model), '') <> '')
-        """, (BACKEND_LITELLM, BACKEND_LITELLM))
-        ready_ids = [row[0] for row in self.env.cr.fetchall()]
+        """, (KEY_BACKENDS, BACKEND_LITELLM))
+        ready_ids = [connection_id for connection_id, backend_type, url in self.env.cr.fetchall()
+                     if backend_type != BACKEND_BOT_API or bot_api_url_ok(url)]
         wants_ready = (operator == '=') == (value == READINESS_OK)
         return [('id', 'in' if wants_ready else 'not in', ready_ids)]
 
@@ -307,7 +332,8 @@ class WoowProjectAiConnection(models.Model):
 
     def _workflow_changes(self, vals):
         """True when `vals` changes the backend type or the endpoint URL itself
-        (another n8n workflow may sit behind another path of the same host)."""
+        (another n8n workflow, or another bot, may sit behind another path of
+        the same host)."""
         self.ensure_one()
         connection = self.sudo()
         if 'backend_type' in vals and vals['backend_type'] != connection.backend_type:
@@ -317,13 +343,11 @@ class WoowProjectAiConnection(models.Model):
 
     @api.onchange('backend_type')
     def _onchange_backend_type_timeout(self):
-        # the form fills in the field default (300): switching to n8n while it is still that default gives n8n's,
-        # and back
+        # the form fills in the field default (300): switching the type while the timeout is still a default gives
+        # the new type's (n8n's and the Bot API's are the same number)
         for connection in self:
-            if connection.backend_type == BACKEND_N8N and connection.timeout_seconds == DEFAULT_TIMEOUT:
-                connection.timeout_seconds = DEFAULT_N8N_TIMEOUT
-            elif connection.backend_type == BACKEND_LITELLM and connection.timeout_seconds == DEFAULT_N8N_TIMEOUT:
-                connection.timeout_seconds = DEFAULT_TIMEOUT
+            if connection.timeout_seconds in DEFAULT_TIMEOUTS.values() and connection.backend_type:
+                connection.timeout_seconds = DEFAULT_TIMEOUTS[connection.backend_type]
 
     @api.onchange('backend_type', 'endpoint_url')
     def _onchange_customer_safe(self):
@@ -343,7 +367,7 @@ class WoowProjectAiConnection(models.Model):
             if vals.get('backend_type', BACKEND_LITELLM) == BACKEND_LITELLM:
                 vals['customer_safe'] = True
             elif 'timeout_seconds' not in vals:
-                vals['timeout_seconds'] = DEFAULT_N8N_TIMEOUT
+                vals['timeout_seconds'] = DEFAULT_TIMEOUTS.get(vals['backend_type'], DEFAULT_TIMEOUT)
         return super().create(vals_list)
 
     def write(self, vals):
@@ -357,17 +381,17 @@ class WoowProjectAiConnection(models.Model):
                 # a key set while the URL was empty survives filling the URL in
                 drop_key = self.filtered(lambda c: keys.get(c.id) and c._target_changes(vals, keep_when_empty=True))
             if 'customer_safe' not in vals:
-                # an administrator's "safe for customers" was about one n8n workflow
+                # an administrator's "safe for customers" was about one n8n workflow or one bot
                 unsafe = self.filtered(lambda c: c.customer_safe and c._workflow_changes(vals))
         res = super().write(vals)
         for connection in drop_key:
             connection._set_api_key(False)
             _logger.warning("Project AI connection %s: saved API key removed because the endpoint host or the "
                             "backend type changed (user %s)", connection.id, self.env.uid)
-        unsafe = unsafe.filtered(lambda c: c.backend_type == BACKEND_N8N)
+        unsafe = unsafe.filtered(lambda c: c.backend_type != BACKEND_LITELLM)
         if unsafe:
             unsafe.write({'customer_safe': False})
-            _logger.warning("Project AI connection(s) %s: no longer safe for customers (the n8n workflow URL or the "
+            _logger.warning("Project AI connection(s) %s: no longer safe for customers (the endpoint URL or the "
                             "backend type changed; user %s)", unsafe.ids, self.env.uid)
         if 'log_payload' in vals and not vals['log_payload']:
             self.env['woow.project.ai.call.log'].sudo()._erase_payloads(connection_ids=self.ids)
@@ -396,8 +420,13 @@ class WoowProjectAiConnection(models.Model):
         "loadPreviousSession", "sessionId": …}`` (plus ``assistant`` when
         started from an AI assistant), signed only when a signing secret is
         set (a Chat Trigger answers loadPreviousSession without running the
-        agent; any HTTP 200 is a success). Only the HTTP status and a short
-        sentence are shown, never the upstream answer."""
+        agent; any HTTP 200 is a success). woowtechbot / MausBot (contract
+        3.15): ``GET {endpoint}?thread=<a new UUID>`` with the key; the bot's
+        server answers HTTP 404 with a JSON object when the key is valid, the
+        Bot API is on and the bot's AI can take calls: that is the success (no
+        model runs, no thread is made, the call is not counted in the key's
+        limit). Only the HTTP status and a short sentence are shown, never the
+        upstream answer."""
         self.ensure_one()
         self._check_admin()
         connection = self.sudo()
@@ -407,16 +436,29 @@ class WoowProjectAiConnection(models.Model):
         status = None
         if not endpoint and connection.backend_type == BACKEND_N8N:
             message, ok = _('Set the endpoint URL first.'), False
-        elif not endpoint or (connection.backend_type == BACKEND_LITELLM and not api_key):
+        elif not endpoint or (connection.backend_type in KEY_BACKENDS and not api_key):
             message, ok = _('Set the endpoint URL and the API key first.'), False
         elif connection.backend_type == BACKEND_LITELLM and not (connection.model or '').strip():
             message, ok = _('Set the LiteLLM model name first.'), False
+        elif connection.backend_type == BACKEND_BOT_API and not bot_api_url_ok(endpoint):
+            message, ok = _('The endpoint URL is not a Bot API address: copy it from the Bot API section of the '
+                            'bot\'s settings (it ends with /hooks/api/bots/<bot id>/messages).'), False
         else:
+            bot_api_on = False
             try:
                 if connection.backend_type == BACKEND_LITELLM:
                     response = requests.get(endpoint.rstrip('/') + '/models',
                                             headers={'Authorization': 'Bearer %s' % api_key},
                                             timeout=(CONNECT_TIMEOUT, TEST_TIMEOUT), allow_redirects=False)
+                elif connection.backend_type == BACKEND_BOT_API:
+                    response = requests.get(endpoint, params={'thread': str(uuid.uuid4())},
+                                            headers={'Authorization': 'Bearer %s' % api_key},
+                                            timeout=(CONNECT_TIMEOUT, TEST_TIMEOUT), allow_redirects=False)
+                    if response.status_code == 404:
+                        try:
+                            bot_api_on = isinstance(response.json(), dict)
+                        except ValueError:  # another server's 404 page: not a Bot API
+                            bot_api_on = False
                 else:
                     ping = {'event': 'ping'}
                     if assistant:
@@ -438,9 +480,18 @@ class WoowProjectAiConnection(models.Model):
             except requests.RequestException:
                 message, ok = _('Could not connect to the backend. Check the URL and the network policy.'), False
             if status is not None:
-                ok = status == 200
-                if ok:
+                bot_api = connection.backend_type == BACKEND_BOT_API
+                ok = bot_api_on if bot_api else status == 200
+                if ok and bot_api:
+                    message = _('Connection OK: the key is valid and the Bot API is on.')
+                elif ok:
                     message = _('Connection OK (HTTP %s).', status)
+                elif bot_api and status == 401:
+                    message = _('The bot\'s server refused the key (HTTP %s). Make a new key in the Bot API section '
+                                'of the bot\'s settings and enter it here.', status)
+                elif bot_api and status == 403:
+                    message = _('The Bot API is off for this bot, or the AI the bot uses cannot take Bot API calls '
+                                '(HTTP %s). Check the Bot API section of the bot\'s settings.', status)
                 elif status in (401, 403):
                     message = _('The backend refused the key or the signature (HTTP %s).', status)
                 elif status == 404:

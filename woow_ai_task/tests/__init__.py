@@ -31,3 +31,5 @@ from . import test_template_lines
 from . import test_r7_review
 from . import test_consult_core
 from . import test_consult_prompt
+# contract v1.5: the Bot API backend
+from . import test_bot_api

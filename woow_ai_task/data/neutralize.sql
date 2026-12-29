@@ -21,4 +21,17 @@ BEGIN
                push_key_hint = NULL
          WHERE push_key_hash IS NOT NULL OR push_key_hint IS NOT NULL;
     END IF;
+    -- the Bot API threads of the task chats (contract 3.15): a copy never continues the threads of the original,
+    -- also after an administrator enters the same address and key again
+    IF EXISTS (SELECT 1 FROM information_schema.columns
+                WHERE table_schema = current_schema() AND table_name = 'discuss_channel'
+                  AND column_name = 'woow_project_ai_bot_thread') THEN
+        UPDATE discuss_channel
+           SET woow_project_ai_bot_thread = NULL,
+               woow_project_ai_bot_thread_key = NULL,
+               woow_project_ai_bot_thread_message_id = NULL,
+               woow_project_ai_bot_thread_reply_ids = NULL
+         WHERE woow_project_ai_bot_thread IS NOT NULL OR woow_project_ai_bot_thread_key IS NOT NULL
+            OR woow_project_ai_bot_thread_message_id IS NOT NULL OR woow_project_ai_bot_thread_reply_ids IS NOT NULL;
+    END IF;
 END $$;

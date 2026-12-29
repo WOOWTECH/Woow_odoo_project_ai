@@ -76,7 +76,7 @@ from odoo.tools.misc import clean_context
 
 from ..tools.dispatcher import BUSY, FAILED, Dispatcher
 from ..tools.logs import log_unexpected
-from .ai_assistant_backend import N8N_MAX_TIMEOUT
+from .ai_assistant_backend import BOT_API_MAX_TIMEOUT, N8N_MAX_TIMEOUT
 from .project_project import TAB_CUSTOMER
 from .project_task import ALERT_FAILED, ALERT_HANDOFF
 
@@ -699,14 +699,16 @@ class WoowProjectAiJob(models.Model):
         forced = (self.env['ir.config_parameter'].sudo().get_param(RUNNER_PARAM) or 'auto').strip().lower()
         if forced not in ('cron', 'thread'):
             forced = 'auto'
-        # the longest time an answer may take on the AI connections the active assistants use (an n8n call is
-        # capped at N8N_MAX_TIMEOUT whatever its timeout says: _call_backend)
+        # the longest time an answer may take on the AI connections the active assistants use (an n8n or
+        # Bot API call is capped at N8N_MAX_TIMEOUT / BOT_API_MAX_TIMEOUT whatever its timeout says: _call_backend)
         cr.execute("""
-            SELECT max(CASE WHEN n.backend_type = 'n8n' THEN LEAST(n.timeout_seconds, %s) ELSE n.timeout_seconds END)
+            SELECT max(CASE n.backend_type WHEN 'n8n' THEN LEAST(n.timeout_seconds, %s)
+                                           WHEN 'bot_api' THEN LEAST(n.timeout_seconds, %s)
+                                           ELSE n.timeout_seconds END)
               FROM woow_project_ai_connection n
              WHERE n.active AND EXISTS (SELECT 1 FROM woow_project_ai_assistant a
                                          WHERE a.connection_id = n.id AND a.active)
-        """, [N8N_MAX_TIMEOUT])
+        """, [N8N_MAX_TIMEOUT, BOT_API_MAX_TIMEOUT])
         max_timeout = (cr.fetchone() or [None])[0] or 300
         local = (config.get('max_cron_threads') or 0) > 0 and not config.get('stop_after_init') \
             and not getattr(odoo_module, 'current_test', False)
@@ -913,9 +915,10 @@ class WoowProjectAiJob(models.Model):
         try:
             result = assistant._call_backend(channel, history, job=self, before_call=commit_step,
                                              gate=self._may_still_ask)
-            if result.get('unreadable_files'):
+            if result.get('unreadable_files') or result.get('bot_thread'):
                 # the files the model could not read, durable before the downloads: a retry of this job (a crash
-                # below) and every later request of the conversation send them as links at once
+                # below) and every later request of the conversation send them as links at once; the Bot API
+                # thread the bot answered in (contract 3.15): a retry of this job continues it
                 commit_step()
             prepared = []
             # the customer chat hands the customer to a person on an n8n "handoff"
@@ -956,11 +959,15 @@ class WoowProjectAiJob(models.Model):
             return
         call_log = result.get('call_log')
         if result['error']:
-            self._give_up(result['error'], call_log=call_log)
+            # (a customer never reads why: their error message is the usual one)
+            refused = result.get('consult_refused') and channel.woow_project_ai_tab != TAB_CUSTOMER
+            self._give_up(result['error'], call_log=call_log, text=self._consult_refused_text() if refused else None)
         elif handoff:
             messages = assistant._post_replies(channel, prepared) if prepared else self.env['mail.message']
             if messages:
                 self._record_usage(True, call_log)
+            # contract 3.15: the turn is answered, also when no text of the bot was posted
+            channel._woow_project_ai_bot_thread_posted(result.get('bot_thread'), messages)
             self._process_backend_handoff(commit_step, messages, result.get('handoff_reason'))
             return
         elif result['skip']:
@@ -968,6 +975,8 @@ class WoowProjectAiJob(models.Model):
         else:
             messages = assistant._post_replies(channel, prepared)
             if messages:
+                # contract 3.15: the bot wrote this answer in its own thread; the next turn does not send it back
+                channel._woow_project_ai_bot_thread_posted(result.get('bot_thread'), messages)
                 self._finish('done', False, reply_message=messages.sorted('id')[-1:])
                 self._record_usage(True, call_log)
             else:
@@ -1091,22 +1100,31 @@ class WoowProjectAiJob(models.Model):
         assistant = self.assistant_id.sudo()
         if (assistant.error_message or '').strip():
             return assistant.error_message.strip()
+        return self.with_context(lang=self._message_lang()).env._(
+            'Sorry, I cannot answer right now. Please try again later.')
+
+    def _consult_refused_text(self):
+        Profile = self.env['woow.project.ai.consult.profile']
+        return Profile.with_context(lang=self._message_lang())._woow_project_ai_consult_refused_text()
+
+    def _message_lang(self):
+        """The language of what the module tells the person this job answers."""
+        assistant = self.assistant_id.sudo()
         try:
             lang = self.channel_id.sudo()._woow_project_ai_identity(assistant, self.message_id).get('lang')
         except Exception as error:  # noqa: BLE001 - the error message must always be posted
             log_unexpected(_logger, "Project AI job %s: no identity language for the error message", (self.id,),
                            error, logging.WARNING)
             lang = None
-        return self.with_context(lang=assistant._installed_lang(lang)).env._(
-            'Sorry, I cannot answer right now. Please try again later.')
+        return assistant._installed_lang(lang)
 
-    def _give_up(self, error, call_log=None):
-        """Final failure: the person gets the error message (counted as a
+    def _give_up(self, error, call_log=None, text=None):
+        """Final failure: the person gets `text` or the error message (counted as a
         failed reply in the monthly usage); in the customer chat the
         colleagues get the To-Do (they are muted there)."""
         assistant = self.assistant_id.sudo()
         channel = self.channel_id.sudo()
-        message = assistant._post_text(channel, self._error_text())
+        message = assistant._post_text(channel, text or self._error_text())
         self._finish('failed', error, reply_message=message or None)
         self._record_usage(False, call_log)
         if channel.woow_project_ai_tab == TAB_CUSTOMER and channel.woow_project_ai_task_id:
@@ -1122,7 +1140,7 @@ class WoowProjectAiJob(models.Model):
         """Count this job's reply in the monthly usage, in the current
         transaction (the one that posts the reply): ``ok`` a reply of the
         backend was posted, else the person got the error message. Tokens
-        come from the call log (0 for n8n, which reports none). Never raises
+        come from the call log (0 for n8n and the Bot API, which report none). Never raises
         (usage must not undo a reply)."""
         self.ensure_one()
         channel = self.channel_id.sudo()

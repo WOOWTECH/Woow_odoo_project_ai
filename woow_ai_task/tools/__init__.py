@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+from . import bot_api
 from . import markdown
 from . import media
 from . import dispatcher

@@ -52,11 +52,6 @@ msgid ""
 msgstr ""
 
 #. module: woow_ai_task_crm
-#: model:ir.model,name:woow_ai_task_crm.model_crm_lead
-msgid "Lead/Opportunity"
-msgstr ""
-
-#. module: woow_ai_task_crm
 #. odoo-python
 #: code:addons/woow_ai_task_crm/models/crm_lead.py:0
 msgid "New Topic"
@@ -65,11 +60,6 @@ msgstr ""
 #. module: woow_ai_task_crm
 #: model:ir.model.fields,field_description:woow_ai_task_crm.field_project_task__woow_project_ai_consult_lead_id
 msgid "Opportunity"
-msgstr ""
-
-#. module: woow_ai_task_crm
-#: model:ir.model,name:woow_ai_task_crm.model_project_task
-msgid "Task"
 msgstr ""
 
 #. module: woow_ai_task_crm
@@ -89,10 +79,69 @@ msgstr ""
 
 #. module: woow_ai_task_crm
 #. odoo-python
+#: code:addons/woow_ai_task_crm/__init__.py:0
+msgid ""
+"Update Project AI first (-u woow_ai_task, to 18.0.1.1.0), then install Project AI - CRM."
+msgstr ""
+
+#. module: woow_ai_task_crm
+#. odoo-python
 #: code:addons/woow_ai_task_crm/models/crm_lead.py:0
 msgid ""
 "Visitors type leads' names, company names and campaign, source and medium "
 "names too (web forms, Live Chat): e-mail addresses, phone numbers and IP "
 "addresses in them are masked by patterns, which is not a guarantee; names "
 "and postal addresses are not masked."
+msgstr ""
+
+#. module: woow_ai_task_crm
+#: model:ir.module.module,shortdesc:base.module_woow_ai_task_crm
+msgid "Project AI - CRM"
+msgstr ""
+
+#. module: woow_ai_task_crm
+#: model:ir.module.module,summary:base.module_woow_ai_task_crm
+msgid ""
+"AI form consultant for CRM leads (a template, off until a system administrator enables it)"
+msgstr ""
+
+#. module: woow_ai_task_crm
+#: model:ir.module.module,description:base.module_woow_ai_task_crm
+msgid ""
+"\n"
+"Project AI - CRM\n"
+"================\n"
+"\n"
+"\"Ask the AI Consultant\" on CRM leads and opportunities, with the AI form\n"
+"consultant of Project AI (woow_ai_task):\n"
+"\n"
+"* \"Ask the AI Consultant\" continues the latest open consultation task of the\n"
+"  lead the user may use; \"New Topic\" always starts a new one; the \"AI\n"
+"  Consultations\" smart button lists the ones the user can read. The task is\n"
+"  named after the lead and its internal AI chat opens in a chat window\n"
+"* The internal AI gets the lead's type, stage, priority, company name,\n"
+"  salesperson, sales team, expected revenue, probability, expected closing,\n"
+"  tags, source, medium, campaign and lost reason, read with the asker's own\n"
+"  rights. Never the contact fields (e-mail, phone, address, contact name),\n"
+"  the chatter, the files or the activities. The lead's Notes are free text\n"
+"  that can hold what visitors typed (a Live Chat conversation, a web form's\n"
+"  extra fields): they are sent only while the setting's \"Send the Notes\" is\n"
+"  on. E-mail addresses, phone numbers and IP addresses in the text sent are\n"
+"  masked by patterns, which is not a guarantee; names and postal addresses\n"
+"  are not masked. Nothing goes to the customer tab\n"
+"* Once enabled, only people who can read the lead (Odoo's own lead rules)\n"
+"  use its consultation chats; a reassigned, merged or deleted lead updates\n"
+"  who may stay, and a deleted lead's consultation tasks lose its name\n"
+"* Installed only on purpose, switched off. It installs CRM and CRM's own\n"
+"  bridges for the apps already there (e.g. website_crm, crm_livechat).\n"
+"  Where CRM is not installed yet: while Default Access Rights (Settings >\n"
+"  Users) is on, which is Odoo's default, Odoo gives every existing employee\n"
+"  the groups CRM adds to the default user template, Sales Administrator\n"
+"  included, who reads every lead. Review the Sales rights before enabling\n"
+"* Update Project AI (woow_ai_task 18.0.1.1.0) before installing it (it\n"
+"  refuses otherwise, but by then Odoo has already installed CRM where it was\n"
+"  missing), and keep it in every image that serves the database once\n"
+"  installed\n"
+"\n"
+"See the Project AI README and docs/PROJECT.md (its AI consultant section).\n"
 msgstr ""

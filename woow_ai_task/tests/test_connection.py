@@ -93,10 +93,10 @@ class TestAiConnection(ProjectAiCase):
                           connection.openai_stream, connection.document_mode, connection.max_download_mb,
                           connection.log_payload, connection.customer_safe),
                          ('openai', 300, 1, True, 'file', 20, False, True))
-        # two backend types only: none of the third backend type's fields of the module this was ported from
+        # three backend types (contract v1.5), and none of the Hermes fields of the module this was ported from
         self.assertEqual([key for key, _label in
                           self.env['woow.project.ai.connection']._fields['backend_type'].selection],
-                         ['openai', 'n8n'])
+                         ['openai', 'n8n', 'bot_api'])
         for name in ('is_hermes', 'hermes_locked_confirmed', 'has_data_tools', 'has_memory'):
             self.assertNotIn(name, self.env['woow.project.ai.connection']._fields)
 

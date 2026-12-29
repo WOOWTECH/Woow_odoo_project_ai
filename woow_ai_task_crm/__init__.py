@@ -16,7 +16,8 @@ def pre_init_hook(env):
     refuses."""
     env.cr.execute("SELECT to_regclass('woow_project_ai_consult_profile') IS NOT NULL")
     if not env.cr.fetchone()[0]:
-        raise UserError('Update Project AI first (-u woow_ai_task, to 18.0.1.1.0), then install Project AI - CRM.')
+        raise UserError(env._(
+            'Update Project AI first (-u woow_ai_task, to 18.0.1.1.0), then install Project AI - CRM.'))
 
 
 def post_init_hook(env):

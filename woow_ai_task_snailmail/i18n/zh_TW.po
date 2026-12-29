@@ -10,6 +10,7 @@ msgstr ""
 "PO-Revision-Date: 2026-11-24 15:22+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
+"Language: zh_TW\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
@@ -32,6 +33,32 @@ msgid "Document"
 msgstr "文件"
 
 #. module: woow_ai_task_snailmail
-#: model:ir.model,name:woow_ai_task_snailmail.model_snailmail_letter
-msgid "Snailmail Letter"
+#: model:ir.module.module,shortdesc:base.module_woow_ai_task_snailmail
+msgid "Project AI - Snailmail"
+msgstr "專案 AI - 實體郵寄信件"
+
+#. module: woow_ai_task_snailmail
+#: model:ir.module.module,summary:base.module_woow_ai_task_snailmail
+msgid "A file of a task AI conversation is never sent by post"
+msgstr "任務 AI 對話的檔案永遠不會以郵寄信件寄出"
+
+#. module: woow_ai_task_snailmail
+#: model:ir.module.module,description:base.module_woow_ai_task_snailmail
+msgid ""
+"\n"
+"Bridge between Project AI (woow_ai_task) and Snailmail (snailmail, installed\n"
+"automatically with mail), installed automatically with both.\n"
+"\n"
+"A letter shows its file to every employee (its related attachment_datas and\n"
+"attachment_fname are read as superuser) and the mail cron posts it: a letter\n"
+"is never created or changed with a file of a task AI conversation, whatever\n"
+"id the file was given as (Odoo stores a string or float id while its own\n"
+"check reads none).\n"
 msgstr ""
+"\n"
+"專案 AI（woow_ai_task）與實體郵寄信件（snailmail，會隨 mail 自動安裝）之間的橋接模組，\n"
+"兩者都安裝時會自動安裝。\n"
+"\n"
+"郵寄信件會讓每位員工都看得到它的檔案（關聯欄位 attachment_datas 與 attachment_fname 以超級使用者\n"
+"身分讀取），郵件排程還會把它寄出：不論以什麼形式提供檔案編號（Odoo 會儲存字串或浮點數的編號，\n"
+"它自己的檢查卻讀不到），都不能以任務 AI 對話的檔案建立或修改郵寄信件。\n"

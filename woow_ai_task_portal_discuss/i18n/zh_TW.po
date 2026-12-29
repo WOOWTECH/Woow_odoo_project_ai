@@ -1,0 +1,50 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* woow_ai_task_portal_discuss
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 18.0-20250807\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-25 10:00+0000\n"
+"PO-Revision-Date: 2026-12-25 10:00+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"Language: zh_TW\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+#. module: woow_ai_task_portal_discuss
+#: model:ir.module.module,shortdesc:base.module_woow_ai_task_portal_discuss
+msgid "Project AI - Portal Discussions"
+msgstr "專案 AI - 入口網站討論"
+
+#. module: woow_ai_task_portal_discuss
+#: model:ir.module.module,summary:base.module_woow_ai_task_portal_discuss
+msgid ""
+"Keeps the task AI chats of Project AI out of the portal discussion list and its counts"
+msgstr "讓專案 AI 的任務 AI 對話不出現在入口網站討論清單與它的計數裡"
+
+#. module: woow_ai_task_portal_discuss
+#: model:ir.module.module,description:base.module_woow_ai_task_portal_discuss
+msgid ""
+"\n"
+"Bridge between Project AI (woow_ai_task) and the portal discussions of\n"
+"woow_odoo_portal_discuss (/my/discussions, its home card and tabs), installed\n"
+"automatically with both. The task AI chats have their own place, the portal\n"
+"task page, which checks the task access every time; the list reads with sudo\n"
+"and shows the last message, so it leaves them out.\n"
+"\n"
+"Its controller is a subclass of the portal discussion controller itself, so\n"
+"the filter applies whatever the order in which the modules were loaded (also\n"
+"when woow_odoo_portal_discuss is installed later into a running server).\n"
+msgstr ""
+"\n"
+"專案 AI（woow_ai_task）與 woow_odoo_portal_discuss 入口網站討論（/my/discussions、它的首頁卡片與\n"
+"分頁）之間的橋接模組，兩者都安裝時會自動安裝。任務 AI 對話有自己的位置，也就是入口網站任務頁，\n"
+"每次都會檢查任務的存取權；而討論清單以 sudo 讀取並顯示最後一則訊息，所以不列出任務 AI 對話。\n"
+"\n"
+"它的控制器直接繼承入口網站討論的控制器，所以不論模組以什麼順序載入，篩選都會生效\n"
+"（包括之後才在執行中的伺服器安裝 woow_odoo_portal_discuss 的情況）。\n"

@@ -1,9 +1,10 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Project AI',
-    'version': '18.0.1.3.0',
+    'version': '18.0.1.4.0',
     'category': 'Services/Project',
-    'summary': 'Two AI conversations on every task (internal, customer on the portal), answered by n8n or LiteLLM',
+    'summary': 'Two AI conversations on every task (internal, customer on the portal), answered by n8n, LiteLLM or a '
+               'woowtechbot / MausBot bot',
     'description': """
 Project AI
 ==========
@@ -14,12 +15,17 @@ Standalone: the module carries its own runtime core and depends on standard
 Odoo modules only; it installs next to the Discuss AI modules
 (woow_ai_contact) without sharing anything with them.
 
-* AI connections (system administrators): an n8n webhook (signed requests)
-  or a LiteLLM server (OpenAI compatible chat completions, chat-only);
+* AI connections (system administrators): an n8n webhook (signed requests),
+  a LiteLLM server (OpenAI compatible chat completions, chat-only) or one bot
+  of a woowtechbot / MausBot server (Bot API);
   write-only key, model, timeouts, retries, streaming, documents, files in
   replies, content logging, readiness check, Test Connection. "Safe for
-  Customers": always for LiteLLM, for n8n only once an administrator ticked
-  it (cleared when the workflow URL changes)
+  Customers": always for LiteLLM, for n8n and the Bot API only once an
+  administrator ticked it (cleared when the endpoint URL changes)
+* woowtechbot / MausBot (Bot API): the bot keeps each conversation in a
+  thread of its own, so Odoo sends only what the bot was not given yet; the
+  assistant's system prompt and the content of files are not sent, and the AI
+  form consultant cannot use such a connection (contract v1.5)
 * AI assistants (system administrators): name, avatar, bot partner, system
   prompt, error message, history length, push key; the description is shown
   to project managers on the project's "AI Assistants" page
@@ -58,7 +64,7 @@ Odoo modules only; it installs next to the Discuss AI modules
   (45 s and 100 MB per answer), Markdown replies, push API (n8n "skip, then
   push"), call logs and a permanent monthly usage per project and tab (a
   reference for invoicing by hand, no billing)
-* AI form consultant (「詢問 AI 顧問」, off by default): staff with Project
+* AI form consultant ("Ask the AI Consultant", off by default): staff with Project
   rights ask the internal AI of a consultation task about a record of another
   module (a CRM lead with woow_ai_task_crm). The AI gets a capped summary of
   the listed fields, read with the asker's own rights, framed as data; long

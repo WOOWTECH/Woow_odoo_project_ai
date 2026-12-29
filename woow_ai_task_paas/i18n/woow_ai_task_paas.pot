@@ -33,11 +33,6 @@ msgid ""
 msgstr ""
 
 #. module: woow_ai_task_paas
-#: model:ir.model,name:woow_ai_task_paas.model_woow_paas_platform_cloud_service
-msgid "Cloud Service Instance"
-msgstr ""
-
-#. module: woow_ai_task_paas
 #. odoo-javascript
 #: code:addons/woow_ai_task_paas/static/src/paas/task_chat/WoowProjectAiPaasTaskChat.xml:0
 #: code:addons/woow_ai_task_paas/static/src/paas/task_detail_patch.xml:0
@@ -45,19 +40,9 @@ msgid "Customer AI Chat"
 msgstr ""
 
 #. module: woow_ai_task_paas
-#: model:ir.model,name:woow_ai_task_paas.model_ir_http
-msgid "HTTP Routing"
-msgstr ""
-
-#. module: woow_ai_task_paas
 #. odoo-python
 #: code:addons/woow_ai_task_paas/models/project_task.py:0
 msgid "Linked Cloud Services"
-msgstr ""
-
-#. module: woow_ai_task_paas
-#: model:ir.model,name:woow_ai_task_paas.model_ir_module_module
-msgid "Module"
 msgstr ""
 
 #. module: woow_ai_task_paas
@@ -72,21 +57,6 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/woow_ai_task_paas/static/src/paas/task_chat/WoowProjectAiPaasTaskChat.xml:0
 msgid "Open this chat in a new tab"
-msgstr ""
-
-#. module: woow_ai_task_paas
-#: model:ir.model,name:woow_ai_task_paas.model_woow_paas_platform_agent_session
-msgid "Per-project Agent Runtime Pod Lifecycle Record"
-msgstr ""
-
-#. module: woow_ai_task_paas
-#: model:ir.model,name:woow_ai_task_paas.model_project_project
-msgid "Project"
-msgstr ""
-
-#. module: woow_ai_task_paas
-#: model:ir.model,name:woow_ai_task_paas.model_project_task
-msgid "Task"
 msgstr ""
 
 #. module: woow_ai_task_paas
@@ -121,6 +91,51 @@ msgid "This task is archived: its AI chats can only be read."
 msgstr ""
 
 #. module: woow_ai_task_paas
-#: model:ir.model,name:woow_ai_task_paas.model_woow_paas_platform_workspace_access
-msgid "Workspace User Access"
+#: model:ir.module.module,shortdesc:base.module_woow_ai_task_paas
+msgid "Project AI - PaaS"
+msgstr ""
+
+#. module: woow_ai_task_paas
+#: model:ir.module.module,summary:base.module_woow_ai_task_paas
+msgid ""
+"Project AI on the PaaS platform: the customer AI chat on the /woow task page, the old platform task AI switched off"
+msgstr ""
+
+#. module: woow_ai_task_paas
+#: model:ir.module.module,description:base.module_woow_ai_task_paas
+msgid ""
+"\n"
+"Project AI - PaaS\n"
+"=================\n"
+"\n"
+"Bridge between Project AI (woow_ai_task) and the PaaS platform\n"
+"(woow_paas_platform), installed automatically with both. It changes no\n"
+"platform code. On a retired platform a remaining session model, table,\n"
+"cron or parked ledger stops registry loading for ownership review.\n"
+"This release does not migrate sessions or reinstall their owner.\n"
+"\n"
+"* /woow task page: a \"Customer AI Chat\" tab, Odoo's own Discuss page of the\n"
+"  task's customer AI chat embedded, with \"Open this chat in a new tab\"; the\n"
+"  internal AI chat stays in the backend task form. /my/tasks keeps Project\n"
+"  AI's own section.\n"
+"* Platforms with the old agent runtime retired keep the customer chat,\n"
+"  membership sync and access guards. No session model is installed and\n"
+"  the former switch cannot turn the old runtime back on.\n"
+"* On platforms with built-in sessions the old task AI is switched off: its /api/ai/\n"
+"  routes are refused, no project turns its agent runtime on, no task enables\n"
+"  the old chat, the platform's own \"Task Chat: ...\" channels are archived and\n"
+"  restricted to administrators (their old values recorded for an exact\n"
+"  undo), its four crons are parked once no session is live, and its fields\n"
+"  are hidden in the backend forms. A system parameter switches it back on,\n"
+"  to run the platform's own tests of it or to bring it back on purpose.\n"
+"* Task AI chat members follow the PaaS-only access changes: workspace\n"
+"  membership rows and the project - cloud service binding.\n"
+"* Only project managers and administrators set a project's AI assistants\n"
+"  and texts (on the platform every employee may write projects).\n"
+"\n"
+"It stores no view, field, rule, filter, action or cron of its own (the form\n"
+"changes are made in code). Ship it with the other five modules in every\n"
+"image that serves the platform's databases (README.md). Never uninstall\n"
+"this module alone (it is refused): uninstall Project AI (woow_ai_task),\n"
+"which removes it too.\n"
 msgstr ""

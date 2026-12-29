@@ -322,6 +322,10 @@ class ProjectTask(models.Model):
             'woow_project_ai_tab': tab,
             'woow_project_ai_paused_until': False,
             'woow_project_ai_notice_sent': False,
+            'woow_project_ai_bot_thread': False,
+            'woow_project_ai_bot_thread_key': False,
+            'woow_project_ai_bot_thread_message_id': False,
+            'woow_project_ai_bot_thread_reply_ids': False,
             'parent_channel_id': False,
             'allow_public_upload': tab == TAB_CUSTOMER,
             'channel_member_ids': [Command.create({'partner_id': assistant.partner_id.id})],
@@ -742,9 +746,12 @@ class ProjectTask(models.Model):
     def _woow_project_ai_consult_targets(self, tab, state):
         """[(record (sudo), role)]: the current links of the enabled models
         whose records go to `tab`, primary first, then by spec sequence; at
-        most 5 per model and 8 in all."""
+        most 5 per model and 8 in all. None for a tab whose AI connection is a
+        Bot API one (project.project._woow_project_ai_consult_unsupported)."""
         self.ensure_one()
         task = self.sudo()
+        if task.project_id._woow_project_ai_consult_unsupported(tab):
+            return []
         targets, seen, per_model = [], set(), {}
         for spec in self._woow_project_ai_consult_specs():
             model = self._fields[spec.field].comodel_name

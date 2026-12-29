@@ -1,0 +1,49 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* woow_ai_task_document_management
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 18.0-20250807\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-25 10:00+0000\n"
+"PO-Revision-Date: 2026-12-25 10:00+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"Language: zh_TW\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+#. module: woow_ai_task_document_management
+#: model:ir.module.module,shortdesc:base.module_woow_ai_task_document_management
+msgid "Project AI - Document Management"
+msgstr "專案 AI - 文件管理"
+
+#. module: woow_ai_task_document_management
+#: model:ir.module.module,summary:base.module_woow_ai_task_document_management
+msgid ""
+"Filing rules never copy a file of a task AI conversation into a document folder"
+msgstr "歸檔規則永遠不會把任務 AI 對話的檔案複製到文件資料夾"
+
+#. module: woow_ai_task_document_management
+#: model:ir.module.module,description:base.module_woow_ai_task_document_management
+msgid ""
+"\n"
+"Bridge between Project AI (woow_ai_task) and Woow Document Management\n"
+"(woow_document_management), installed automatically with both.\n"
+"\n"
+"A filing rule copies every file attached to records of its kind into a\n"
+"document folder, as superuser, for everyone who may read the folder. A file\n"
+"of a task AI conversation stays in its conversation: a rule on Discussion\n"
+"Channel files the other channels' files, never a task chat's (new files,\n"
+"files moved onto a chat, and the backfill of existing files).\n"
+msgstr ""
+"\n"
+"專案 AI（woow_ai_task）與 WoowTech 文件管理（woow_document_management）之間的橋接模組，\n"
+"兩者都安裝時會自動安裝。\n"
+"\n"
+"歸檔規則會以超級使用者身分，把附加在該類紀錄上的每個檔案複製到文件資料夾，讓能讀取資料夾的人\n"
+"都看得到。任務 AI 對話的檔案則留在對話裡：套用在討論頻道的規則會歸檔其他頻道的檔案，但永遠\n"
+"不包含任務對話的檔案（新檔案、移到對話上的檔案，以及既有檔案的補歸檔）。\n"

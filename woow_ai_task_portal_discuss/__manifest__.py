@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Project AI - Portal Discussions',
-    'version': '18.0.1.0.0',
+    'version': '18.0.1.0.1',
     'category': 'Services/Project',
     'summary': 'Keeps the task AI chats of Project AI out of the portal discussion list and its counts',
     'description': """

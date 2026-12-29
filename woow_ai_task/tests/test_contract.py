@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Contract v1.4 (docs/CONTRACT.md): the shared checks of tests/contract/harness.py, run against this
+"""Contract v1.5 (docs/CONTRACT.md): the shared checks of tests/contract/harness.py, run against this
 module's own code. docs/CONTRACT.md and tests/contract/ are copied byte for byte from the contract package
 (its README): never edit them here.
 
@@ -122,7 +122,7 @@ class TestContract(ContractChecks, ProjectAiCase):
         jobs = self.Job.search([('channel_id', '=', channel.id)], order='id')
         for job in jobs:
             job._run_job(commit=False)
-        if spec.get('twice'):  # check 15: the person asks again in the same conversation, its job runs once
+        for _turn in range(spec['turns'] - 1):  # checks 15, 16: asked again in the same chat, each job runs once
             self.env.invalidate_all()
             self._contract_post(channel, user, spec['text'])
             for job in self.Job.search([('channel_id', '=', channel.id), ('id', 'not in', jobs.ids)], order='id'):
@@ -203,7 +203,7 @@ class TestContract(ContractChecks, ProjectAiCase):
         return {'jobs': self.Job.search_count([('channel_id', '=', channel.id)]),
                 'notices': notices.mapped('message_type')}
 
-    # --- the fifteen checks (Odoo collects only the test methods a class defines itself) ---
+    # --- the sixteen checks (Odoo collects only the test methods a class defines itself) ---
 
     def test_contract_01_answers(self):
         self.contract_check_01_answers()
@@ -249,3 +249,6 @@ class TestContract(ContractChecks, ProjectAiCase):
 
     def test_contract_15_file_fallback(self):
         self.contract_check_15_file_fallback()
+
+    def test_contract_16_bot_api(self):
+        self.contract_check_16_bot_api()
